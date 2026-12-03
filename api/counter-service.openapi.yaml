@@ -1,0 +1,274 @@
+openapi: "3.0.3"
+info:
+  title: "counter-service"
+  version: "1.0.0"
+  description: "Контракт проектируемого сервиса, ДЗ2. Размер UTF-8 JSON тела ограничен 300 Б. Gateway допускает JWT до 1024 Б и полный запрос (URI + headers + JSON) до 2000 Б, ответ до 1000 Б; превышение 400 BAD_REQUEST. Все ответы application/json. Транспорт TLS; внутренние сервисы доступны только gateway по mTLS. Все операции имеют одну inline попытку; внешний повтор идемпотентной операции после 500/503/504 или обрыва использует тот же ключ и исходное тело. 400/401/403/404/409/410 не повторяются без изменения причины. 429 допускает отдельный повтор после Retry-After, в пределах лимитов ДЗ1. Таймауты заданы в docs/2-architecture.md. Неизвестные ошибки возвращают Error, а не успешное пустое состояние."
+servers:
+  - url: "https://counter-service.example.invalid"
+    description: "Логическое имя контейнера, не опубликованный адрес."
+paths:
+  "/v1/videos/{video_id}/likes":
+    get:
+      operationId: "getCount"
+      summary: "Прочитать публичный счетчик"
+      description: "Прочитать публичный счетчик. Каждый запрос сначала выполняет Q1 getVideoStatus в PostgreSQL, затем CacheGet. При промахе/неверном epoch/слишком старом snapshot выполняется Q2 getCountSnapshot. CachePut выполняется после ответа и не изменяет источник истины. Возраст успешного snapshot <=5 с. Старый cache означает SQL fallback, а при недоступности SQL 503; выдача degraded значения не используется. Неизвестное/удаленное видео дает 404, существующее без лайков дает 0. Сеть клиента не входит в измерение API latency."
+      x-scenarios:
+        - "S1"
+      x-idempotency:
+        safe: true
+        mechanism: "read-only"
+      x-inline-retry-attempts: 1
+      parameters:
+        - name: "video_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            minLength: 11
+            maxLength: 11
+            pattern: "^[A-Za-z0-9_-]{11}$"
+      security: []
+      responses:
+        "200":
+          description: "Успешный результат, включая идемпотентный повтор."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Count"
+        "400":
+          description: "BAD_REQUEST: неверные поля, несовместимые параметры min_version или тип события."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "UNAUTHENTICATED: нет/неверна авторизация."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "FORBIDDEN: недостаточно прав."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "VIDEO_NOT_FOUND: неизвестное или удаленное видео."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "IDEMPOTENCY_CONFLICT, EPOCH_CHANGED, VERSION_UNAVAILABLE или LIFECYCLE_CONFLICT; требуется изменение запроса/перечитывание состояния."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "410":
+          description: "USER_DELETED: пользователь удален."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "RATE_LIMITED: ограничение нагрузки, учитывать Retry-After."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+          headers:
+            Retry-After:
+              schema:
+                type: "integer"
+                minimum: 1
+              description: "Минимальная пауза в секундах до отдельного нового обращения."
+        "500":
+          description: "INTERNAL: серверная ошибка, исход записи может быть неизвестен."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "UNAVAILABLE или STALE_DATA: нет надежного результата/допустимо свежего счетчика."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+        "504":
+          description: "DEADLINE_EXCEEDED: истек срок; исход записи может быть неизвестен."
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  schemas:
+    Version:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "epoch"
+        - "sequence"
+      properties:
+        epoch:
+          type: "string"
+          format: "uuid"
+        sequence:
+          type: "string"
+          pattern: "^(0|[1-9][0-9]{0,18})$"
+          description: "Неотрицательный int64 в десятичной строке; не теряется точность JavaScript."
+    Count:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "video_id"
+        - "count"
+        - "as_of"
+        - "degraded"
+        - "deployment_epoch"
+      properties:
+        video_id:
+          type: "string"
+          minLength: 11
+          maxLength: 11
+          pattern: "^[A-Za-z0-9_-]{11}$"
+        count:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          maximum: 9007199254740991
+        as_of:
+          type: "string"
+          format: "date-time"
+          description: "Время SQL snapshot, не время последней записи лайка."
+        degraded:
+          type: "boolean"
+          enum:
+            - false
+          description: "В этом дизайне всегда false. Старый cache означает SQL fallback, а при недоступности SQL ошибку."
+        deployment_epoch:
+          type: "string"
+          format: "uuid"
+    Reaction:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "video_id"
+        - "active"
+        - "version"
+        - "deployment_epoch"
+        - "recorded_at"
+      properties:
+        video_id:
+          type: "string"
+          minLength: 11
+          maxLength: 11
+          pattern: "^[A-Za-z0-9_-]{11}$"
+        active:
+          type: "boolean"
+        version:
+          $ref: "#/components/schemas/Version"
+        deployment_epoch:
+          type: "string"
+          format: "uuid"
+          description: "Текущее поколение развертывания; может отличаться от epoch последнего изменения состояния."
+        recorded_at:
+          type: "string"
+          format: "date-time"
+          description: "Время зафиксированного состояния/результата операции; receipt повтора неизменен."
+    WriteRequest:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "deployment_epoch"
+      properties:
+        deployment_epoch:
+          type: "string"
+          format: "uuid"
+          description: "Поколение, известное клиенту из Count или Reaction."
+    Error:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "code"
+        - "request_id"
+      properties:
+        code:
+          type: "string"
+          enum:
+            - "BAD_REQUEST"
+            - "UNAUTHENTICATED"
+            - "FORBIDDEN"
+            - "VIDEO_NOT_FOUND"
+            - "USER_DELETED"
+            - "IDEMPOTENCY_CONFLICT"
+            - "EPOCH_CHANGED"
+            - "VERSION_UNAVAILABLE"
+            - "RATE_LIMITED"
+            - "UNAVAILABLE"
+            - "DEADLINE_EXCEEDED"
+            - "STALE_DATA"
+            - "LIFECYCLE_CONFLICT"
+            - "INTERNAL"
+        request_id:
+          type: "string"
+          format: "uuid"
+        deployment_epoch:
+          type: "string"
+          format: "uuid"
+        message:
+          type: "string"
+          maxLength: 128
+    LifecycleEvent:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "event_id"
+        - "kind"
+        - "entity_id"
+        - "entity_version"
+      properties:
+        event_id:
+          type: "string"
+          format: "uuid"
+        kind:
+          type: "string"
+          enum:
+            - "videoCreated"
+            - "videoDeleted"
+            - "userDeleted"
+        entity_id:
+          type: "string"
+          minLength: 11
+          maxLength: 36
+          description: "Для video* ровно video_id; для userDeleted UUID пользователя. Уточняется серверной валидацией kind."
+        entity_version:
+          type: "string"
+          pattern: "^[1-9][0-9]{0,18}$"
+          description: "Монотонная версия сущности в videohost, int64 в строке. video_id и user_id не переиспользуются."
+    LifecycleResult:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "event_id"
+        - "outcome"
+      properties:
+        event_id:
+          type: "string"
+          format: "uuid"
+        outcome:
+          type: "string"
+          enum:
+            - "applied"
+            - "ignored_stale"
+  securitySchemes:
+    bearerAuth:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "JWT"
+      description: "JWT videohost с sub=UUID пользователя, aud=likes. Проверка подписи, exp и aud локально; ключи развертываются из доверенного конфига."
+    lifecycleAuth:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "JWT"
+      description: "Служебный JWT videohost с aud=likes и scope=lifecycle; дополнительно mTLS."
