@@ -1,0 +1,300 @@
+{
+  "scenarios": {
+    "S1": {
+      "daily": 100000000,
+      "peak": 12000,
+      "latency": [
+        30,
+        100,
+        250
+      ],
+      "availability": 0.9995
+    },
+    "S2": {
+      "daily": 5000000,
+      "peak": 1200,
+      "latency": [
+        60,
+        180,
+        500
+      ],
+      "availability": 0.999
+    },
+    "S3": {
+      "daily": 1000000,
+      "peak": 250,
+      "latency": [
+        60,
+        180,
+        500
+      ],
+      "availability": 0.999
+    },
+    "S4": {
+      "daily": 20000000,
+      "peak": 3000,
+      "latency": [
+        40,
+        120,
+        300
+      ],
+      "availability": 0.999
+    }
+  },
+  "links": [
+    {
+      "id": "1a",
+      "average": 1157.4074074074074,
+      "peak": 12000,
+      "formula": "100,000,000 / 86 400",
+      "peak_formula": "12000",
+      "note": "S1: один входной HTTP-запрос",
+      "request_kb": 2,
+      "response_kb": 1,
+      "size_source": "JSON до 300 Б; JWT до 1 024 Б; URI и остальные заголовки в остатке 2 КБ запроса; 1 КБ на ответ с заголовками"
+    },
+    {
+      "id": "1b",
+      "average": 57.870370370370374,
+      "peak": 1200,
+      "formula": "5,000,000 / 86 400",
+      "peak_formula": "1200",
+      "note": "S2: один входной HTTP-запрос",
+      "request_kb": 2,
+      "response_kb": 1,
+      "size_source": "JSON до 300 Б; JWT до 1 024 Б; URI и остальные заголовки в остатке 2 КБ запроса; 1 КБ на ответ с заголовками"
+    },
+    {
+      "id": "1c",
+      "average": 11.574074074074074,
+      "peak": 250,
+      "formula": "1,000,000 / 86 400",
+      "peak_formula": "250",
+      "note": "S3: один входной HTTP-запрос",
+      "request_kb": 2,
+      "response_kb": 1,
+      "size_source": "JSON до 300 Б; JWT до 1 024 Б; URI и остальные заголовки в остатке 2 КБ запроса; 1 КБ на ответ с заголовками"
+    },
+    {
+      "id": "1d",
+      "average": 231.4814814814815,
+      "peak": 3000,
+      "formula": "20,000,000 / 86 400",
+      "peak_formula": "3000",
+      "note": "S4: один входной HTTP-запрос",
+      "request_kb": 2,
+      "response_kb": 1,
+      "size_source": "JSON до 300 Б; JWT до 1 024 Б; URI и остальные заголовки в остатке 2 КБ запроса; 1 КБ на ответ с заголовками"
+    },
+    {
+      "id": "1e",
+      "average": 0.1,
+      "peak": 2,
+      "formula": "0,1",
+      "peak_formula": "2",
+      "note": "BG: событие каталога; отдельно от S1–S4",
+      "request_kb": 2,
+      "response_kb": 1,
+      "size_source": "JSON до 300 Б; JWT до 1 024 Б; URI и остальные заголовки в остатке 2 КБ запроса; 1 КБ на ответ с заголовками"
+    },
+    {
+      "id": "2",
+      "average": 1157.4074074074074,
+      "peak": 12000,
+      "formula": "R1 × 1",
+      "peak_formula": "12 000 × 1",
+      "note": "Все S1, без дополнительного fan-out",
+      "request_kb": 2,
+      "response_kb": 1,
+      "size_source": "JSON до 300 Б; JWT до 1 024 Б; URI и остальные заголовки в остатке 2 КБ запроса; 1 КБ на ответ с заголовками"
+    },
+    {
+      "id": "3a",
+      "average": 57.870370370370374,
+      "peak": 1200,
+      "formula": "R2 × 1",
+      "peak_formula": "1200 × 1",
+      "note": "S2",
+      "request_kb": 2,
+      "response_kb": 1,
+      "size_source": "JSON до 300 Б; JWT до 1 024 Б; URI и остальные заголовки в остатке 2 КБ запроса; 1 КБ на ответ с заголовками"
+    },
+    {
+      "id": "3b",
+      "average": 11.574074074074074,
+      "peak": 250,
+      "formula": "R3 × 1",
+      "peak_formula": "250 × 1",
+      "note": "S3",
+      "request_kb": 2,
+      "response_kb": 1,
+      "size_source": "JSON до 300 Б; JWT до 1 024 Б; URI и остальные заголовки в остатке 2 КБ запроса; 1 КБ на ответ с заголовками"
+    },
+    {
+      "id": "3c",
+      "average": 231.4814814814815,
+      "peak": 3000,
+      "formula": "R4 × 1",
+      "peak_formula": "3000 × 1",
+      "note": "S4",
+      "request_kb": 2,
+      "response_kb": 1,
+      "size_source": "JSON до 300 Б; JWT до 1 024 Б; URI и остальные заголовки в остатке 2 КБ запроса; 1 КБ на ответ с заголовками"
+    },
+    {
+      "id": "3d",
+      "average": 0.1,
+      "peak": 2,
+      "formula": "0,1 × 1",
+      "peak_formula": "2 × 1",
+      "note": "BG: applyLifecycle",
+      "request_kb": 2,
+      "response_kb": 1,
+      "size_source": "JSON до 300 Б; JWT до 1 024 Б; URI и остальные заголовки в остатке 2 КБ запроса; 1 КБ на ответ с заголовками"
+    },
+    {
+      "id": "4a",
+      "average": 1157.4074074074074,
+      "peak": 12000,
+      "formula": "R1 × 1",
+      "peak_formula": "12 000 × 1",
+      "note": "Q1, проверка каталога даже при cache hit",
+      "request_kb": 0.5,
+      "response_kb": 0.25,
+      "size_source": "SQL bind + status/epoch + служебные поля протокола"
+    },
+    {
+      "id": "4b",
+      "average": 11.574074074074074,
+      "peak": 120,
+      "formula": "R1 × (1 − 0,99)",
+      "peak_formula": "12 000 × 0,01",
+      "note": "Q2, только miss; один SUM на сервере, не 64 RPC",
+      "request_kb": 0.5,
+      "response_kb": 0.25,
+      "size_source": "SQL bind + одна строка count/as_of/epoch"
+    },
+    {
+      "id": "5a",
+      "average": 69.44444444444444,
+      "peak": 1450,
+      "formula": "R2 + R3",
+      "peak_formula": "1 200 + 250",
+      "note": "Q3, одна серверная транзакция на S2/S3",
+      "request_kb": 0.75,
+      "response_kb": 0.5,
+      "size_source": "UUID, video_id, desired_state, key, epoch; receipt и версия"
+    },
+    {
+      "id": "5b",
+      "average": 231.4814814814815,
+      "peak": 3000,
+      "formula": "R4 × 1",
+      "peak_formula": "3 000 × 1",
+      "note": "Q4, чтение своей реакции на primary",
+      "request_kb": 0.5,
+      "response_kb": 0.5,
+      "size_source": "UUID, video_id, min-version; состояние и версия"
+    },
+    {
+      "id": "5c",
+      "average": 0.1,
+      "peak": 2,
+      "formula": "0,1 × 1",
+      "peak_formula": "2 × 1",
+      "note": "Q5, запись tombstone/каталога",
+      "request_kb": 0.5,
+      "response_kb": 0.25,
+      "size_source": "Одно lifecycle-событие + статус фиксации"
+    },
+    {
+      "id": "6a",
+      "average": 1157.4074074074074,
+      "peak": 12000,
+      "formula": "R1 × 1",
+      "peak_formula": "12 000 × 1",
+      "note": "CacheGet; miss тоже является командой",
+      "request_kb": 0.1,
+      "response_kb": 0.25,
+      "size_source": "RESP key + count/as_of/epoch; запас на envelope"
+    },
+    {
+      "id": "6b",
+      "average": 11.574074074074074,
+      "peak": 120,
+      "formula": "R1 × 0,01",
+      "peak_formula": "12 000 × 0,01",
+      "note": "CachePut после ответа, только miss",
+      "request_kb": 0.45,
+      "response_kb": 0.05,
+      "size_source": "EVALSHA, ключ, значение, абсолютный deadline; короткий результат"
+    },
+    {
+      "id": "7a",
+      "average": 1.0,
+      "peak": 1,
+      "formula": "1 / 1 с",
+      "peak_formula": "1",
+      "note": "Q6: GC receipt, пакет до 1 000 строк",
+      "request_kb": 0.5,
+      "response_kb": 0.25,
+      "size_source": "SQL вызов и число удалённых строк; сами строки не передаются"
+    },
+    {
+      "id": "7b",
+      "average": 1.0,
+      "peak": 25,
+      "formula": "1 опрос / 1 с",
+      "peak_formula": "25",
+      "note": "Q7: в среднем 10 удаляемых реакций/с; резерв 25 × 1 000/с",
+      "request_kb": 0.5,
+      "response_kb": 0.25,
+      "size_source": "Пакет cleanup до 1 000 строк, возвращается только счётчик"
+    }
+  ],
+  "groups": {
+    "1": [
+      "1a",
+      "1b",
+      "1c",
+      "1d",
+      "1e"
+    ],
+    "3": [
+      "3a",
+      "3b",
+      "3c",
+      "3d"
+    ],
+    "4": [
+      "4a",
+      "4b"
+    ],
+    "5": [
+      "5a",
+      "5b",
+      "5c"
+    ],
+    "6": [
+      "6a",
+      "6b"
+    ],
+    "7": [
+      "7a",
+      "7b"
+    ]
+  },
+  "cache_hit_ratio": 0.99,
+  "units": {
+    "day_seconds": 86400,
+    "KB_bytes": 1000,
+    "MB_KB": 1000
+  },
+  "background": {
+    "lifecycle_avg": 0.1,
+    "lifecycle_peak": 2,
+    "gc_rps": 1,
+    "cleanup_avg": 1,
+    "cleanup_peak": 25
+  }
+}
