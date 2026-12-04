@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1180" viewBox="0 0 1400 1180">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#3b526c"/></marker></defs>
+<rect width="1400" height="1180" fill="white"/>
+<rect x="5" y="170" width="1380" height="945" rx="18" fill="#f5f8fc" stroke="#95a7bb" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="25" y="200" font-family="Arial" font-size="19" fill="#425670">Счётчик лайков YouTube · C4 Container</text>
+<path d="M700 140L700 205" stroke="#3b526c" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="720" y="178" font-family="Arial" font-size="17" fill="#243b53" stroke="white" stroke-width="5" paint-order="stroke">1 · HTTPS · S1–S4, BG</text>
+<path d="M580 310L350 410" stroke="#3b526c" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="250" y="352" font-family="Arial" font-size="17" fill="#243b53" stroke="white" stroke-width="5" paint-order="stroke">2 · HTTP getCount</text>
+<path d="M820 310L1010 410" stroke="#3b526c" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="985" y="355" font-family="Arial" font-size="17" fill="#243b53" stroke="white" stroke-width="5" paint-order="stroke">3 · HTTP reactions / lifecycle</text>
+<path d="M480 530L800 740" stroke="#3b526c" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="600" y="635" font-family="Arial" font-size="17" fill="#243b53" stroke="white" stroke-width="5" paint-order="stroke">4 · SQL Q1/Q2</text>
+<path d="M1080 530L1080 740" stroke="#3b526c" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="1100" y="640" font-family="Arial" font-size="17" fill="#243b53" stroke="white" stroke-width="5" paint-order="stroke">5 · SQL Q3/Q4/Q5</text>
+<path d="M260 530L200 715" stroke="#3b526c" stroke-width="3" marker-end="url(#arrow)"/>
+<text x="35" y="630" font-family="Arial" font-size="17" fill="#243b53" stroke="white" stroke-width="5" paint-order="stroke">6 · RESP CacheGet / CachePut</text>
+<path d="M500 1017L760 910" stroke="#3b526c" stroke-width="3" stroke-dasharray="8 5" marker-end="url(#arrow)"/>
+<text x="510" y="965" font-family="Arial" font-size="17" fill="#243b53" stroke="white" stroke-width="5" paint-order="stroke">7 · SQL Q6/Q7 · фон</text>
+<rect x="500" y="30" width="400" height="110" rx="12" fill="#efefef" stroke="#557ca2" stroke-width="2"/>
+<text x="700.0" y="60" text-anchor="middle" font-family="Arial" font-size="24" font-weight="bold" fill="#18354e">videohost · M0</text>
+<text x="700.0" y="89" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">Внешняя система · Web/mobile</text>
+<text x="700.0" y="114" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">JWT, доверенный каталог</text>
+<rect x="500" y="205" width="400" height="105" rx="12" fill="#e4efff" stroke="#557ca2" stroke-width="2"/>
+<text x="700.0" y="235" text-anchor="middle" font-family="Arial" font-size="24" font-weight="bold" fill="#18354e">gateway · M1</text>
+<text x="700.0" y="264" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">Envoy · TLS, JWT/mTLS</text>
+<text x="700.0" y="289" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">Маршрутизация и deadlines</text>
+<rect x="120" y="410" width="410" height="120" rx="12" fill="#e4efff" stroke="#557ca2" stroke-width="2"/>
+<text x="325.0" y="440" text-anchor="middle" font-family="Arial" font-size="24" font-weight="bold" fill="#18354e">counter-service · M2</text>
+<text x="325.0" y="469" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">Go · публичный счётчик</text>
+<text x="325.0" y="494" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">Проверка видео, чтение кэша</text>
+<rect x="820" y="410" width="410" height="120" rx="12" fill="#e4efff" stroke="#557ca2" stroke-width="2"/>
+<text x="1025.0" y="440" text-anchor="middle" font-family="Arial" font-size="24" font-weight="bold" fill="#18354e">reaction-service · M3</text>
+<text x="1025.0" y="469" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">Go · личная реакция</text>
+<text x="1025.0" y="494" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">Receipt, lifecycle, версии</text>
+<rect x="20" y="715" width="340" height="125" rx="12" fill="#e7eef6" stroke="#557ca2" stroke-width="2"/>
+<text x="190.0" y="745" text-anchor="middle" font-family="Arial" font-size="24" font-weight="bold" fill="#18354e">Redis · M5</text>
+<text x="190.0" y="774" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">Redis 7 / Sentinel</text>
+<text x="190.0" y="799" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">Кэш снимков счётчиков</text>
+<text x="190.0" y="824" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">TTL ≤2 с, два региона</text>
+<rect x="690" y="740" width="620" height="170" rx="12" fill="#e7eef6" stroke="#557ca2" stroke-width="2"/>
+<text x="1000.0" y="770" text-anchor="middle" font-family="Arial" font-size="24" font-weight="bold" fill="#18354e">PostgreSQL · M4</text>
+<text x="1000.0" y="799" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">PostgreSQL 18 / Patroni</text>
+<text x="1000.0" y="824" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">Каталог, реакции, 64 shards, receipt, epoch</text>
+<text x="1000.0" y="849" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">Primary и WAL-копии в двух EU-регионах</text>
+<rect x="80" y="960" width="420" height="115" rx="12" fill="#e4efff" stroke="#557ca2" stroke-width="2"/>
+<text x="290.0" y="990" text-anchor="middle" font-family="Arial" font-size="24" font-weight="bold" fill="#18354e">maintenance-worker · M6</text>
+<text x="290.0" y="1019" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">Go · фоновые Q6/Q7</text>
+<text x="290.0" y="1044" text-anchor="middle" font-family="Arial" font-size="19" fill="#243b53">Очистка receipt и удалённых субъектов</text>
+<text x="25" y="1150" font-family="Arial" font-size="18" fill="#425670">Номера 1–7 совпадают с таблицами отчёта. M0–M6: точки измерения. CachePut выполняется после ответа.</text></svg>
