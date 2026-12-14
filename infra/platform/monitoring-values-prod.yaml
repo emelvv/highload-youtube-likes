@@ -1,0 +1,96 @@
+# Requests cover Prometheus, its config-reloader, and the Operator.
+# Optional components and admission patch jobs are disabled explicitly.
+crds:
+  enabled: true
+  upgradeJob: {enabled: false}
+grafana: {enabled: false}
+alertmanager: {enabled: false}
+nodeExporter: {enabled: false}
+kubeStateMetrics: {enabled: false}
+windowsMonitoring: {enabled: false}
+thanosRuler: {enabled: false}
+defaultRules: {create: false}
+kubeControllerManager: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeEtcd: {enabled: false}
+kubeProxy: {enabled: false}
+prometheusOperator:
+  enabled: true
+  tls: {enabled: false}
+  admissionWebhooks: {enabled: false}
+  resources:
+    requests: {cpu: 200m, memory: 512Mi}
+    limits: {cpu: 500m, memory: 1Gi}
+  prometheusConfigReloader:
+    resources:
+      requests: {cpu: 50m, memory: 128Mi}
+      limits: {cpu: 200m, memory: 256Mi}
+prometheus:
+  enabled: true
+  podDisruptionBudget: {enabled: true, minAvailable: 1}
+  prometheusSpec:
+    replicas: 2
+    shards: 1
+    retention: 30d
+    retentionSize: 85GB
+    scrapeInterval: 30s
+    evaluationInterval: 30s
+    resources:
+      requests: {cpu: 850m, memory: 3712Mi}
+      limits: {cpu: 2000m, memory: 6Gi}
+    podMetadata:
+      annotations:
+        sidecar.istio.io/inject: "false"
+    podAntiAffinity: hard
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: topology.kubernetes.io/zone
+        whenUnsatisfiable: DoNotSchedule
+        nodeTaintsPolicy: Honor
+        labelSelector:
+          matchLabels: {app.kubernetes.io/name: prometheus}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests: {storage: 100Gi}
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorNamespaceSelector: {}
+    podMonitorNamespaceSelector: {}
+    additionalScrapeConfigs:
+      - job_name: likes-apps-merged
+        scrape_interval: 30s
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces: {names: [likes]}
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: "true"
+          # Select one SD target per pod from the application's named metrics port.
+          # Istio mutates the annotations to 15020 + /stats/prometheus; use those
+          # live values rather than assuming the pre-injection endpoint 9091.
+          - source_labels: [__meta_kubernetes_pod_container_port_number]
+            action: keep
+            regex: "9091"
+          - source_labels: [__meta_kubernetes_pod_phase]
+            action: keep
+            regex: Running
+          - source_labels: [__meta_kubernetes_pod_ip, __meta_kubernetes_pod_annotation_prometheus_io_port]
+            action: replace
+            regex: "(.+);(.+)"
+            replacement: "$1:$2"
+            target_label: __address__
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+            action: replace
+            regex: "(.+)"
+            target_label: __metrics_path__
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            target_label: app
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod

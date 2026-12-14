@@ -1,0 +1,19 @@
+{{- range $name, $component := .Values.components }}
+{{- if $component.pdb.enabled }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "likes.name" (dict "root" $ "name" $name) }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "likes.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  maxUnavailable: {{ $component.pdb.maxUnavailable }}
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      {{- include "likes.selectorLabels" (dict "root" $ "name" $name) | nindent 6 }}
+{{- end }}
+{{- end }}

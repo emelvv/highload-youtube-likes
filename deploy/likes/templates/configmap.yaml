@@ -1,0 +1,90 @@
+{{- range $name, $component := .Values.components }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "likes.name" (dict "root" $ "name" $name) }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "likes.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+data:
+  config.yaml: |
+    # Configuration contract of the planned 0.3.0 application image.
+    component: {{ $name }}
+    environment: {{ $.Values.environment }}
+    admin:
+      address: 0.0.0.0:9091
+      startupPath: /startup
+      readinessPath: /ready
+      livenessPath: /live
+      metricsPath: /metrics
+      drainPath: /drain
+      endpointPropagationSeconds: {{ $.Values.endpointPropagationSeconds }}
+      gracefulShutdownSeconds: {{ $.Values.applicationDrainSeconds }}
+    {{- if ne $name "maintenance-worker" }}
+    http:
+      address: 0.0.0.0:8080
+      maxRequestBytes: 2000
+      maxJSONBodyBytes: 300
+      maxJWTBytes: 1024
+    jwt:
+      issuer: {{ $.Values.auth.issuer | quote }}
+      audience: {{ $.Values.auth.audience | quote }}
+      jwksFile: /etc/likes/jwt/jwks.json
+    {{- end }}
+    {{- if eq $name "gateway" }}
+    routes:
+      publicCount: http://{{ include "likes.fullname" $ }}-counter-service:8080
+      personalReaction: http://{{ include "likes.fullname" $ }}-reaction-service:8080
+      lifecycle: http://{{ include "likes.fullname" $ }}-reaction-service:8080
+      publicAPIPrefix: /v1/videos/
+      allowAnonymousOnly: getCount
+      inlineRetryAttempts: 1
+    lifecycle:
+      address: 0.0.0.0:8443
+      path: /internal/v1/lifecycle
+      requireClientCertificate: true
+      requiredJWTScope: lifecycle
+      certificateFile: /etc/likes/lifecycle-tls/tls.crt
+      privateKeyFile: /etc/likes/lifecycle-tls/tls.key
+      clientCAFile: /etc/likes/lifecycle-tls/client-ca.crt
+      exposeOnPublicHTTP: false
+    {{- else if eq $name "counter-service" }}
+    postgres:
+      dsnEnvironment: POSTGRES_DSN
+      rootCAFile: /etc/likes/postgres/ca.crt
+      maxConnections: 16
+    redis:
+      mode: managed-primary
+      endpointEnvironment: REDIS_ENDPOINT
+      passwordEnvironment: REDIS_PASSWORD
+      rootCAFile: /etc/likes/redis/ca.crt
+      requireTLS: true
+      cacheTTLMaxMilliseconds: 2000
+      clockReserveMilliseconds: 100
+      restoreFromPostgreSQLOnMiss: true
+    {{- else if eq $name "reaction-service" }}
+    postgres:
+      dsnEnvironment: POSTGRES_DSN
+      rootCAFile: /etc/likes/postgres/ca.crt
+      maxConnections: 32
+    {{- else if eq $name "maintenance-worker" }}
+    postgres:
+      dsnEnvironment: POSTGRES_DSN
+      rootCAFile: /etc/likes/postgres/ca.crt
+      maxConnections: 28
+      minIdleConnections: 0
+    leaderElection:
+      mode: postgres-session-advisory-lock
+      lockID: 1773125515
+      pollIntervalSeconds: 5
+      stopImmediatelyOnConnectionLoss: true
+    jobs:
+      maxBusinessSQLCallsPerSecond: 26
+      receiptGCRequestsPerSecond: 1
+      cleanupRequestsPerSecond: 25
+      maxCleanupRowsPerRequest: 1000
+      leaderOnly: true
+    {{- end }}
+{{- end }}

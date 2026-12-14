@@ -1,0 +1,21 @@
+autoscaleEnabled: false
+replicaCount: 1
+resources:
+  requests: {cpu: 250m, memory: 256Mi}
+  limits: {cpu: 1000m, memory: 1Gi}
+env:
+  ENABLE_NATIVE_SIDECARS: "true"
+meshConfig:
+  enablePrometheusMerge: true
+  defaultConfig:
+    holdApplicationUntilProxyStarts: true
+    terminationDrainDuration: 15s
+    proxyMetadata:
+      EXIT_ON_ZERO_ACTIVE_CONNECTIONS: "true"
+global:
+  proxy:
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+      limits: {cpu: 1000m, memory: 512Mi}
+  defaultPodDisruptionBudget:
+    enabled: false

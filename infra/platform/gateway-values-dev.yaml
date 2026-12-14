@@ -1,0 +1,25 @@
+replicaCount: 1
+autoscaling: {enabled: false}
+serviceAccount:
+  create: true
+  name: istio-ingressgateway
+labels: {istio: ingressgateway}
+service:
+  type: NodePort
+  externalTrafficPolicy: Cluster
+  ports:
+    - name: status-port
+      port: 15021
+      targetPort: 15021
+      nodePort: 30021
+      protocol: TCP
+    - name: https
+      port: 443
+      targetPort: 443
+      nodePort: 30443
+      protocol: TCP
+resources:
+  requests: {cpu: 250m, memory: 256Mi}
+  limits: {cpu: 1000m, memory: 1Gi}
+terminationGracePeriodSeconds: 30
+podDisruptionBudget: {}

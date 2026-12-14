@@ -1,0 +1,195 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="prod" name="Prod · C4 Deployment">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1710" pageHeight="1030">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Счётчик лайков YouTube · C4 Deployment · prod" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;text;align=left;verticalAlign=middle;fontColor=#172c42;fontSize=27;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="22" width="1550" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Два региона AWS в Европе · активный регион и горячий резерв · числа реплик приведены на регион, если не указано иначе" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;text;align=left;verticalAlign=middle;fontColor=#415972;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="30" y="67" width="1550" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="actor" value="&lt;font style='font-size:11px'&gt;«person / software system»&lt;/font&gt;&lt;br&gt;&lt;b&gt;Зритель и видеохост&lt;/b&gt;&lt;br&gt;S1–S4, lifecycle" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=18;fillColor=#183650;strokeColor=#183650;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="35" y="104" width="210" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="dns" value="&lt;font style='font-size:11px'&gt;«deployment node»&lt;/font&gt;&lt;br&gt;&lt;b&gt;Публичный DNS&lt;/b&gt;&lt;br&gt;Два имени для обычного HTTPS и trusted mTLS" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=14;fillColor=#f6eadb;strokeColor=#c29c65;fontColor=#573b1f;" vertex="1" parent="1">
+          <mxGeometry x="605" y="103" width="450" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="actor-dns" value="443 / HTTPS, mTLS" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;" edge="1" parent="1" source="actor" target="dns">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fra" value="«deployment node» AWS · Франкфурт (eu-central-1) · active" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;swimlane;horizontal=1;startSize=45;rounded=1;arcSize=5;fillColor=#dce9f5;swimlaneFillColor=#f7faff;strokeColor=#7692ad;fontColor=#182f48;fontStyle=1;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry x="30" y="205" width="770" height="688" as="geometry" />
+        </mxCell>
+        <mxCell id="dub" value="«deployment node» AWS · Ирландия (eu-west-1) · warm DR" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;swimlane;horizontal=1;startSize=45;rounded=1;arcSize=5;fillColor=#dce9f5;swimlaneFillColor=#f7faff;strokeColor=#7692ad;fontColor=#182f48;fontStyle=1;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry x="870" y="205" width="770" height="688" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-nlb" value="&lt;font style='font-size:11px'&gt;«managed deployment node»&lt;/font&gt;&lt;br&gt;&lt;b&gt;Network Load Balancer&lt;/b&gt;&lt;br&gt;3 public subnets · TCP 443 → NodePort 30443 · cross-zone" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#e0f0ee;strokeColor=#71a8a3;fontColor=#163d43;" vertex="1" parent="fra">
+          <mxGeometry x="30" y="63" width="710" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-eks" value="«managed deployment node» Amazon EKS 1.34 · 3 private AZ · 2 m7i.4xlarge / AZ" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;swimlane;horizontal=1;startSize=38;rounded=1;fillColor=#e5eff9;swimlaneFillColor=#fcfdff;strokeColor=#9eb7cd;fontColor=#223d56;fontStyle=1;" vertex="1" parent="fra">
+          <mxGeometry x="30" y="154" width="710" height="338" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-zone" value="«deployment node» Типовая AZ ×3 · два узла EC2" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;swimlane;horizontal=1;startSize=36;rounded=1;dashed=1;fillColor=#f0f5fb;swimlaneFillColor=#ffffff;strokeColor=#a5b8c9;fontColor=#385671;fontStyle=1;" vertex="1" parent="fra-eks">
+          <mxGeometry x="15" y="115" width="680" height="215" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-i" value="&lt;font style='font-size:11px'&gt;«container instance»&lt;/font&gt;&lt;br&gt;&lt;b&gt;Istio ingress ×1/AZ&lt;/b&gt;&lt;br&gt;SNI, TLS, передача mTLS" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#275e93;strokeColor=#1a4370;fontColor=#ffffff;" vertex="1" parent="fra-zone">
+          <mxGeometry x="15" y="56" width="171" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-g" value="&lt;font style='font-size:11px'&gt;«container instance»&lt;/font&gt;&lt;br&gt;&lt;b&gt;gateway ×3/AZ&lt;/b&gt;&lt;br&gt;Envoy · JWT / mTLS" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#275e93;strokeColor=#1a4370;fontColor=#ffffff;" vertex="1" parent="fra-zone">
+          <mxGeometry x="242" y="56" width="173" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-c" value="&lt;font style='font-size:11px'&gt;«container instance»&lt;/font&gt;&lt;br&gt;&lt;b&gt;counter-service&lt;/b&gt;&lt;br&gt;×4–5/AZ · Go" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#275e93;strokeColor=#1a4370;fontColor=#ffffff;" vertex="1" parent="fra-zone">
+          <mxGeometry x="15" y="146" width="171" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-r" value="&lt;font style='font-size:11px'&gt;«container instance»&lt;/font&gt;&lt;br&gt;&lt;b&gt;reaction-service ×2/AZ&lt;/b&gt;&lt;br&gt;Go" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#275e93;strokeColor=#1a4370;fontColor=#ffffff;" vertex="1" parent="fra-zone">
+          <mxGeometry x="242" y="146" width="173" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-w" value="&lt;font style='font-size:11px'&gt;«container instance»&lt;/font&gt;&lt;br&gt;&lt;b&gt;maintenance-worker ×1/AZ&lt;/b&gt;&lt;br&gt;Go · один лидер" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#275e93;strokeColor=#1a4370;fontColor=#ffffff;" vertex="1" parent="fra-zone">
+          <mxGeometry x="471" y="146" width="194" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-platform" value="&lt;font style='font-size:11px'&gt;«container instances»&lt;/font&gt;&lt;br&gt;&lt;b&gt;istiod ×3 · Prometheus ×2 · metrics-server ×2&lt;/b&gt;&lt;br&gt;Prometheus Operator ×1 · EBS gp3 100 GiB на экземпляр" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#e0f0ee;strokeColor=#71a8a3;fontColor=#163d43;" vertex="1" parent="fra-eks">
+          <mxGeometry x="15" y="49" width="680" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-redis" value="&lt;font style='font-size:11px'&gt;«managed container instance»&lt;/font&gt;&lt;br&gt;&lt;b&gt;ElastiCache Redis OSS 7.1&lt;/b&gt;&lt;br&gt;1 primary + 2 replicas&lt;br&gt;3 AZ · TLS 6379" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=14;fillColor=#dce9fa;strokeColor=#779aca;fontColor=#1f416d;" vertex="1" parent="fra">
+          <mxGeometry x="30" y="524" width="206" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-pg" value="&lt;font style='font-size:11px'&gt;«container instances»&lt;/font&gt;&lt;br&gt;&lt;b&gt;PostgreSQL 18 / Patroni&lt;/b&gt;&lt;br&gt;1 leader + 2 standbys · 3 AZ&lt;br&gt;i7ie.24xlarge · NVMe RAID 10" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=14;fillColor=#dce9fa;strokeColor=#779aca;fontColor=#1f416d;" vertex="1" parent="fra">
+          <mxGeometry x="271" y="524" width="250" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-s3" value="&lt;font style='font-size:11px'&gt;«managed deployment node»&lt;/font&gt;&lt;br&gt;&lt;b&gt;Amazon S3&lt;/b&gt;&lt;br&gt;pgBackRest · Standard&lt;br&gt;WAL и 30 дней копий" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#e0f0ee;strokeColor=#71a8a3;fontColor=#163d43;" vertex="1" parent="fra">
+          <mxGeometry x="548" y="524" width="192" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-nlbi" value="TCP · health 30021" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=0.025;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="fra-nlb" target="fra-i">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="75" y="349" />
+              <mxPoint x="67" y="557" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fra-ig" value="TLS / HTTP" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;" edge="1" parent="1" source="fra-i" target="fra-g">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-gc" value="S1" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=0.13;exitY=1;entryX=0.77;entryY=0;" edge="1" parent="1" source="fra-g" target="fra-c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-gr" value="S2–S4, lifecycle" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=0.67;exitY=1;entryX=0.67;entryY=0;" edge="1" parent="1" source="fra-g" target="fra-r">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-credis" value="RESP/TLS" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=0.12;exitY=1;entryX=0.25;entryY=0;" edge="1" parent="1" source="fra-c" target="fra-redis">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-cpg" value="Q1/Q2 · SQL/TLS" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=0.85;exitY=1;entryX=0.18;entryY=0;" edge="1" parent="1" source="fra-c" target="fra-pg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-rpg" value="Q3–Q5" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=0.62;exitY=1;entryX=0.53;entryY=0;" edge="1" parent="1" source="fra-r" target="fra-pg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-wpg" value="Q6/Q7" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;dashed=1;exitX=0.15;exitY=1;entryX=0.84;entryY=0;" edge="1" parent="1" source="fra-w" target="fra-pg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fra-pgs3" value="Backup / WAL" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=1;exitY=0.55;entryX=0;entryY=0.55;" edge="1" parent="1" source="fra-pg" target="fra-s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-nlb" value="&lt;font style='font-size:11px'&gt;«managed deployment node»&lt;/font&gt;&lt;br&gt;&lt;b&gt;Network Load Balancer&lt;/b&gt;&lt;br&gt;3 public subnets · TCP 443 → NodePort 30443 · cross-zone" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#e0f0ee;strokeColor=#71a8a3;fontColor=#163d43;" vertex="1" parent="dub">
+          <mxGeometry x="30" y="63" width="710" height="63" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-eks" value="«managed deployment node» Amazon EKS 1.34 · 3 private AZ · 2 m7i.4xlarge / AZ" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;swimlane;horizontal=1;startSize=38;rounded=1;fillColor=#e5eff9;swimlaneFillColor=#fcfdff;strokeColor=#9eb7cd;fontColor=#223d56;fontStyle=1;" vertex="1" parent="dub">
+          <mxGeometry x="30" y="154" width="710" height="338" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-zone" value="«deployment node» Типовая AZ ×3 · два узла EC2" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;swimlane;horizontal=1;startSize=36;rounded=1;dashed=1;fillColor=#f0f5fb;swimlaneFillColor=#ffffff;strokeColor=#a5b8c9;fontColor=#385671;fontStyle=1;" vertex="1" parent="dub-eks">
+          <mxGeometry x="15" y="115" width="680" height="215" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-i" value="&lt;font style='font-size:11px'&gt;«container instance»&lt;/font&gt;&lt;br&gt;&lt;b&gt;Istio ingress ×1/AZ&lt;/b&gt;&lt;br&gt;SNI, TLS, передача mTLS" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#275e93;strokeColor=#1a4370;fontColor=#ffffff;" vertex="1" parent="dub-zone">
+          <mxGeometry x="15" y="56" width="171" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-g" value="&lt;font style='font-size:11px'&gt;«container instance»&lt;/font&gt;&lt;br&gt;&lt;b&gt;gateway ×3/AZ&lt;/b&gt;&lt;br&gt;Envoy · JWT / mTLS" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#275e93;strokeColor=#1a4370;fontColor=#ffffff;" vertex="1" parent="dub-zone">
+          <mxGeometry x="242" y="56" width="173" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-c" value="&lt;font style='font-size:11px'&gt;«container instance»&lt;/font&gt;&lt;br&gt;&lt;b&gt;counter-service&lt;/b&gt;&lt;br&gt;×4–5/AZ · Go" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#275e93;strokeColor=#1a4370;fontColor=#ffffff;" vertex="1" parent="dub-zone">
+          <mxGeometry x="15" y="146" width="171" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-r" value="&lt;font style='font-size:11px'&gt;«container instance»&lt;/font&gt;&lt;br&gt;&lt;b&gt;reaction-service ×2/AZ&lt;/b&gt;&lt;br&gt;Go" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#275e93;strokeColor=#1a4370;fontColor=#ffffff;" vertex="1" parent="dub-zone">
+          <mxGeometry x="242" y="146" width="173" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-w" value="&lt;font style='font-size:11px'&gt;«container instance»&lt;/font&gt;&lt;br&gt;&lt;b&gt;maintenance-worker ×1/AZ&lt;/b&gt;&lt;br&gt;Go · один лидер" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#275e93;strokeColor=#1a4370;fontColor=#ffffff;" vertex="1" parent="dub-zone">
+          <mxGeometry x="471" y="146" width="194" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-platform" value="&lt;font style='font-size:11px'&gt;«container instances»&lt;/font&gt;&lt;br&gt;&lt;b&gt;istiod ×3 · Prometheus ×2 · metrics-server ×2&lt;/b&gt;&lt;br&gt;Prometheus Operator ×1 · EBS gp3 100 GiB на экземпляр" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#e0f0ee;strokeColor=#71a8a3;fontColor=#163d43;" vertex="1" parent="dub-eks">
+          <mxGeometry x="15" y="49" width="680" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-redis" value="&lt;font style='font-size:11px'&gt;«managed container instance»&lt;/font&gt;&lt;br&gt;&lt;b&gt;ElastiCache Redis OSS 7.1&lt;/b&gt;&lt;br&gt;1 primary + 2 replicas&lt;br&gt;3 AZ · TLS 6379" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=14;fillColor=#dce9fa;strokeColor=#779aca;fontColor=#1f416d;" vertex="1" parent="dub">
+          <mxGeometry x="30" y="524" width="206" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-pg" value="&lt;font style='font-size:11px'&gt;«container instances»&lt;/font&gt;&lt;br&gt;&lt;b&gt;PostgreSQL 18 / Patroni&lt;/b&gt;&lt;br&gt;3 standbys · 3 AZ&lt;br&gt;i7ie.24xlarge · NVMe RAID 10" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=14;fillColor=#dce9fa;strokeColor=#779aca;fontColor=#1f416d;" vertex="1" parent="dub">
+          <mxGeometry x="271" y="524" width="250" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-s3" value="&lt;font style='font-size:11px'&gt;«managed deployment node»&lt;/font&gt;&lt;br&gt;&lt;b&gt;Amazon S3&lt;/b&gt;&lt;br&gt;pgBackRest · Standard&lt;br&gt;WAL и 30 дней копий" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;rounded=1;arcSize=12;fillColor=#e0f0ee;strokeColor=#71a8a3;fontColor=#163d43;" vertex="1" parent="dub">
+          <mxGeometry x="548" y="524" width="192" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-nlbi" value="TCP · health 30021" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=0.025;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="dub-nlb" target="dub-i">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="915" y="349" />
+              <mxPoint x="907" y="557" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dub-ig" value="TLS / HTTP" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;" edge="1" parent="1" source="dub-i" target="dub-g">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-gc" value="S1" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=0.13;exitY=1;entryX=0.77;entryY=0;" edge="1" parent="1" source="dub-g" target="dub-c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-gr" value="S2–S4, lifecycle" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=0.67;exitY=1;entryX=0.67;entryY=0;" edge="1" parent="1" source="dub-g" target="dub-r">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-credis" value="RESP/TLS" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=0.12;exitY=1;entryX=0.25;entryY=0;" edge="1" parent="1" source="dub-c" target="dub-redis">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-cpg" value="Q1/Q2 · SQL/TLS" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=0.85;exitY=1;entryX=0.18;entryY=0;" edge="1" parent="1" source="dub-c" target="dub-pg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-rpg" value="Q3–Q5" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=0.62;exitY=1;entryX=0.53;entryY=0;" edge="1" parent="1" source="dub-r" target="dub-pg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-wpg" value="Q6/Q7" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;dashed=1;exitX=0.15;exitY=1;entryX=0.84;entryY=0;" edge="1" parent="1" source="dub-w" target="dub-pg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dub-pgs3" value="Backup / WAL" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=1;exitY=0.55;entryX=0;entryY=0.55;" edge="1" parent="1" source="dub-pg" target="dub-s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dns-fra" value="Основной маршрут" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;exitX=0.24;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="dns" target="fra-nlb">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="710" y="184" />
+              <mxPoint x="413" y="184" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dns-dub" value="После fencing, promotion и проверки" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#54708b;dashed=1;exitX=0.76;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="dns" target="dub-nlb">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="948" y="184" />
+              <mxPoint x="1255" y="184" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wal" value="Приватный VPC peering · streaming WAL/TLS · в штатном режиме подтверждают 4 из 5 реплик" style="html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=1;endArrow=block;endFill=1;strokeWidth=1.6;fontFamily=Arial;fontSize=11;labelBackgroundColor=#ffffff;fontColor=#2f465c;strokeColor=#6c509b;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" edge="1" parent="1" source="fra-pg" target="dub-pg">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="426" y="865" />
+              <mxPoint x="1266" y="865" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend" value="Синие элементы — экземпляры приложения или PostgreSQL. Зелёные — управляемые облачные ресурсы или платформа кластера. Пунктир — фоновая операция либо аварийный маршрут." style="html=1;whiteSpace=wrap;fontFamily=Arial;fontSize=14;text;align=left;verticalAlign=middle;fontColor=#415972;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="30" y="920" width="1610" height="44" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

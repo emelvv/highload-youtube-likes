@@ -1,0 +1,90 @@
+fullnameOverride: likes
+environment: dev
+imagePullSecrets: []
+
+mesh:
+  enabled: true
+  proxyCPU: 100m
+  proxyMemory: 128Mi
+  proxyCPULimit: 500m
+  proxyMemoryLimit: 256Mi
+  terminationDrainSeconds: 30
+  ingressNamespace: istio-ingress
+  ingressServiceAccount: istio-ingressgateway
+  trustDomain: cluster.local
+
+ingress:
+  enabled: true
+  publicHost: dev.likes.example.invalid
+  lifecycleHost: dev.lifecycle.likes.example.invalid
+  tlsSecretName: likes-edge-tls
+
+auth:
+  issuer: https://identity.videohost.example.invalid
+  audience: likes
+  jwtSecretName: likes-jwt
+  lifecycleTLSSecretName: likes-lifecycle-tls
+
+data:
+  postgresSecrets:
+    counter-service: likes-postgres-counter
+    reaction-service: likes-postgres-reaction
+    maintenance-worker: likes-postgres-maintenance
+  redisSecretName: likes-redis
+
+scheduling:
+  spreadAcrossZones: false
+  maxSkew: 1
+  nodeSelector:
+    kubernetes.io/os: linux
+  tolerationSeconds: 30
+
+terminationGracePeriodSeconds: 75
+applicationDrainSeconds: 30
+endpointPropagationSeconds: 5
+
+components:
+  gateway:
+    image:
+      repository: registry.example.com/highload/gateway
+      tag: "0.3.0"
+      pullPolicy: IfNotPresent
+    replicas: 1
+    resources:
+      requests: {cpu: 200m, memory: 256Mi}
+      limits: {cpu: "1", memory: 512Mi}
+    hpa: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
+    pdb: {enabled: false, maxUnavailable: 1}
+  counter-service:
+    image:
+      repository: registry.example.com/highload/counter-service
+      tag: "0.3.0"
+      pullPolicy: IfNotPresent
+    replicas: 1
+    resources:
+      requests: {cpu: 200m, memory: 256Mi}
+      limits: {cpu: "1", memory: 512Mi}
+    hpa: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
+    pdb: {enabled: false, maxUnavailable: 1}
+  reaction-service:
+    image:
+      repository: registry.example.com/highload/reaction-service
+      tag: "0.3.0"
+      pullPolicy: IfNotPresent
+    replicas: 1
+    resources:
+      requests: {cpu: 200m, memory: 256Mi}
+      limits: {cpu: "1", memory: 512Mi}
+    hpa: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
+    pdb: {enabled: false, maxUnavailable: 1}
+  maintenance-worker:
+    image:
+      repository: registry.example.com/highload/maintenance-worker
+      tag: "0.3.0"
+      pullPolicy: IfNotPresent
+    replicas: 1
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {cpu: 500m, memory: 512Mi}
+    hpa: {enabled: false, minReplicas: 1, maxReplicas: 1, targetCPUUtilizationPercentage: 70}
+    pdb: {enabled: false, maxUnavailable: 1}

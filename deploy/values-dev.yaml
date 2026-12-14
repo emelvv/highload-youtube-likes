@@ -1,0 +1,27 @@
+environment: dev
+ingress:
+  publicHost: dev.likes.example.invalid
+  lifecycleHost: dev.lifecycle.likes.example.invalid
+scheduling:
+  spreadAcrossZones: false
+components:
+  gateway:
+    replicas: 1
+    resources: {requests: {cpu: 200m, memory: 256Mi}, limits: {cpu: "1", memory: 512Mi}}
+    hpa: {enabled: false}
+    pdb: {enabled: false}
+  counter-service:
+    replicas: 1
+    resources: {requests: {cpu: 200m, memory: 256Mi}, limits: {cpu: "1", memory: 512Mi}}
+    hpa: {enabled: false}
+    pdb: {enabled: false}
+  reaction-service:
+    replicas: 1
+    resources: {requests: {cpu: 200m, memory: 256Mi}, limits: {cpu: "1", memory: 512Mi}}
+    hpa: {enabled: false}
+    pdb: {enabled: false}
+  maintenance-worker:
+    replicas: 1
+    resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: 500m, memory: 512Mi}}
+    hpa: {enabled: false}
+    pdb: {enabled: false}
