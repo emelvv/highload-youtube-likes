@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["environment", "mesh", "ingress", "auth", "data", "components"],
+  "properties": {
+    "environment": {"type": "string", "enum": ["dev", "prod"]},
+    "fullnameOverride": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 40},
+    "terminationGracePeriodSeconds": {"type": "integer", "minimum": 65},
+    "applicationDrainSeconds": {"type": "integer", "minimum": 1},
+    "endpointPropagationSeconds": {"type": "integer", "minimum": 1},
+    "mesh": {
+      "type": "object",
+      "required": ["enabled", "proxyCPU", "proxyMemory", "terminationDrainSeconds", "ingressNamespace", "ingressServiceAccount", "trustDomain"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "proxyCPU": {"type": "string"},
+        "proxyMemory": {"type": "string"},
+        "terminationDrainSeconds": {"type": "integer", "minimum": 1},
+        "ingressNamespace": {"type": "string", "minLength": 1},
+        "ingressServiceAccount": {"type": "string", "minLength": 1},
+        "trustDomain": {"type": "string", "minLength": 1}
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "required": ["enabled", "publicHost", "lifecycleHost", "tlsSecretName"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "publicHost": {"type": "string", "minLength": 1},
+        "lifecycleHost": {"type": "string", "minLength": 1},
+        "tlsSecretName": {"type": "string", "minLength": 1}
+      }
+    },
+    "auth": {
+      "type": "object",
+      "required": ["issuer", "audience", "jwtSecretName", "lifecycleTLSSecretName"],
+      "properties": {
+        "issuer": {"type": "string", "format": "uri"},
+        "audience": {"type": "string", "minLength": 1},
+        "jwtSecretName": {"type": "string", "minLength": 1},
+        "lifecycleTLSSecretName": {"type": "string", "minLength": 1}
+      }
+    },
+    "data": {
+      "type": "object",
+      "required": ["postgresSecrets", "redisSecretName"],
+      "properties": {
+        "redisSecretName": {"type": "string", "minLength": 1},
+        "postgresSecrets": {
+          "type": "object",
+          "required": ["counter-service", "reaction-service", "maintenance-worker"],
+          "additionalProperties": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "components": {
+      "type": "object",
+      "required": ["gateway", "counter-service", "reaction-service", "maintenance-worker"],
+      "additionalProperties": false,
+      "properties": {
+        "gateway": {"$ref": "#/definitions/component"},
+        "counter-service": {"$ref": "#/definitions/component"},
+        "reaction-service": {"$ref": "#/definitions/component"},
+        "maintenance-worker": {"$ref": "#/definitions/component"}
+      }
+    }
+  },
+  "definitions": {
+    "quantity": {"type": "string", "minLength": 1},
+    "resources": {
+      "type": "object",
+      "required": ["requests", "limits"],
+      "properties": {
+        "requests": {"type": "object", "required": ["cpu", "memory"], "additionalProperties": {"$ref": "#/definitions/quantity"}},
+        "limits": {"type": "object", "required": ["cpu", "memory"], "additionalProperties": {"$ref": "#/definitions/quantity"}}
+      }
+    },
+    "component": {
+      "type": "object",
+      "required": ["image", "replicas", "resources", "hpa", "pdb"],
+      "properties": {
+        "image": {
+          "type": "object", "required": ["repository", "tag", "pullPolicy"],
+          "properties": {
+            "repository": {"type": "string", "minLength": 1},
+            "tag": {"type": "string", "minLength": 1},
+            "pullPolicy": {"type": "string", "enum": ["Always", "IfNotPresent", "Never"]}
+          }
+        },
+        "replicas": {"type": "integer", "minimum": 1},
+        "resources": {"$ref": "#/definitions/resources"},
+        "hpa": {
+          "type": "object", "required": ["enabled", "minReplicas", "maxReplicas", "targetCPUUtilizationPercentage"],
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "minReplicas": {"type": "integer", "minimum": 1},
+            "maxReplicas": {"type": "integer", "minimum": 1},
+            "targetCPUUtilizationPercentage": {"type": "integer", "minimum": 1, "maximum": 100}
+          }
+        },
+        "pdb": {
+          "type": "object", "required": ["enabled", "maxUnavailable"],
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "maxUnavailable": {"type": "integer", "minimum": 0}
+          }
+        }
+      }
+    }
+  }
+}

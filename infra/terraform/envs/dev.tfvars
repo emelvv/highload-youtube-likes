@@ -1,0 +1,10 @@
+environment            = "dev"
+kubernetes_version     = "1.34"
+admin_cidrs            = ["198.51.100.0/24"] # Documentation subnet; replace with the operator egress CIDR before deployment.
+node_instance_type     = "m7i.xlarge"
+nodes_per_az           = 1
+redis_node_type        = "cache.t4g.small"
+postgres_instance_type = "m7i.xlarge"
+postgres_dev_data_gib  = 100
+postgres_ami_parameter = "/youtube-likes/dev/postgres-ami-id"
+postgres_secret_name   = "youtube-likes/dev/postgres"

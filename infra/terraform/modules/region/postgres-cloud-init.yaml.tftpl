@@ -1,0 +1,14 @@
+#cloud-config
+write_files:
+  - path: /etc/youtube-likes/node.json
+    owner: root:root
+    permissions: '0600'
+    encoding: b64
+    content: ${node_config}
+  - path: /usr/local/sbin/likes-postgres-bootstrap
+    owner: root:root
+    permissions: '0700'
+    encoding: gz+b64
+    content: ${bootstrap_gzip}
+runcmd:
+  - [/usr/local/sbin/likes-postgres-bootstrap, /etc/youtube-likes/node.json]

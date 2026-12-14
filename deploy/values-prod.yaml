@@ -1,0 +1,27 @@
+environment: prod
+ingress:
+  publicHost: likes.example.invalid
+  lifecycleHost: lifecycle.likes.example.invalid
+scheduling:
+  spreadAcrossZones: true
+components:
+  gateway:
+    replicas: 9
+    resources: {requests: {cpu: "1", memory: 512Mi}, limits: {cpu: "2", memory: 1Gi}}
+    hpa: {enabled: false}
+    pdb: {enabled: true, maxUnavailable: 1}
+  counter-service:
+    replicas: 12
+    resources: {requests: {cpu: "1", memory: 512Mi}, limits: {cpu: "2", memory: 1Gi}}
+    hpa: {enabled: true, minReplicas: 12, maxReplicas: 15, targetCPUUtilizationPercentage: 70}
+    pdb: {enabled: true, maxUnavailable: 1}
+  reaction-service:
+    replicas: 6
+    resources: {requests: {cpu: "1", memory: 512Mi}, limits: {cpu: "2", memory: 1Gi}}
+    hpa: {enabled: false}
+    pdb: {enabled: true, maxUnavailable: 1}
+  maintenance-worker:
+    replicas: 3
+    resources: {requests: {cpu: 500m, memory: 512Mi}, limits: {cpu: "1", memory: 1Gi}}
+    hpa: {enabled: false}
+    pdb: {enabled: true, maxUnavailable: 1}

@@ -1,0 +1,15 @@
+{{- $grace := int .Values.terminationGracePeriodSeconds -}}
+{{- $drain := int .Values.applicationDrainSeconds -}}
+{{- $propagation := int .Values.endpointPropagationSeconds -}}
+{{- $proxy := int .Values.mesh.terminationDrainSeconds -}}
+{{- if le $grace (int (add $drain $propagation $proxy)) -}}
+{{- fail "terminationGracePeriodSeconds must exceed application drain + endpoint propagation + proxy drain" -}}
+{{- end -}}
+{{- if eq .Values.ingress.publicHost .Values.ingress.lifecycleHost -}}
+{{- fail "publicHost and lifecycleHost must differ for TLS SIMPLE / PASSTHROUGH" -}}
+{{- end -}}
+{{- range $name, $component := .Values.components -}}
+{{- if and $component.hpa.enabled (gt (int $component.hpa.minReplicas) (int $component.hpa.maxReplicas)) -}}
+{{- fail (printf "%s: HPA minimum exceeds maximum" $name) -}}
+{{- end -}}
+{{- end -}}

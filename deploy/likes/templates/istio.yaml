@@ -1,0 +1,148 @@
+{{- if .Values.mesh.enabled }}
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: {{ include "likes.fullname" . }}-strict
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "likes.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: likes
+  mtls:
+    mode: STRICT
+{{- range $name, $component := .Values.components }}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ include "likes.name" (dict "root" $ "name" $name) }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "likes.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "likes.selectorLabels" (dict "root" $ "name" $name) | nindent 6 }}
+  action: ALLOW
+  {{- if eq $name "gateway" }}
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ printf "%s/ns/%s/sa/%s" $.Values.mesh.trustDomain $.Values.mesh.ingressNamespace $.Values.mesh.ingressServiceAccount | quote }}
+      to:
+        - operation:
+            ports: ["8080", "8443"]
+  {{- else if ne $name "maintenance-worker" }}
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ printf "%s/ns/%s/sa/%s-gateway" $.Values.mesh.trustDomain $.Release.Namespace (include "likes.fullname" $) | quote }}
+      to:
+        - operation:
+            ports: ["8080"]
+  {{- else }}
+  # No application inbound calls; rewritten health checks and merged metrics
+  # use the Istio agent's own 15020 listener rather than an application route.
+  rules: []
+  {{- end }}
+{{- end }}
+{{- end }}
+
+{{- if and .Values.mesh.enabled .Values.ingress.enabled }}
+---
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: {{ include "likes.fullname" . }}-edge
+  namespace: {{ .Values.mesh.ingressNamespace }}
+  labels:
+    {{- include "likes.labels" . | nindent 4 }}
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 443
+        name: https-public
+        protocol: HTTPS
+      hosts:
+        - {{ .Values.ingress.publicHost | quote }}
+      tls:
+        mode: SIMPLE
+        credentialName: {{ .Values.ingress.tlsSecretName }}
+        minProtocolVersion: TLSV1_2
+    - port:
+        number: 443
+        name: tls-lifecycle
+        protocol: TLS
+      hosts:
+        - {{ .Values.ingress.lifecycleHost | quote }}
+      tls:
+        mode: PASSTHROUGH
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ include "likes.fullname" . }}-public
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "likes.labels" . | nindent 4 }}
+spec:
+  hosts:
+    - {{ .Values.ingress.publicHost | quote }}
+  gateways:
+    - {{ printf "%s/%s-edge" .Values.mesh.ingressNamespace (include "likes.fullname" .) | quote }}
+  http:
+    - match:
+        - uri:
+            prefix: /v1/videos/
+      timeout: 1s
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: {{ include "likes.fullname" . }}-gateway.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 8080
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ include "likes.fullname" . }}-lifecycle
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "likes.labels" . | nindent 4 }}
+spec:
+  hosts:
+    - {{ .Values.ingress.lifecycleHost | quote }}
+  gateways:
+    - {{ printf "%s/%s-edge" .Values.mesh.ingressNamespace (include "likes.fullname" .) | quote }}
+  tls:
+    - match:
+        - port: 443
+          sniHosts:
+            - {{ .Values.ingress.lifecycleHost | quote }}
+      route:
+        - destination:
+            host: {{ include "likes.fullname" . }}-gateway.{{ .Release.Namespace }}.svc.cluster.local
+            port:
+              number: 8443
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: {{ include "likes.fullname" . }}-gateway-mesh
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "likes.labels" . | nindent 4 }}
+spec:
+  host: {{ include "likes.fullname" . }}-gateway.{{ .Release.Namespace }}.svc.cluster.local
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+{{- end }}

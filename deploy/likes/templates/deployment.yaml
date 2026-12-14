@@ -1,0 +1,222 @@
+{{- range $name, $component := .Values.components }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "likes.name" (dict "root" $ "name" $name) }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "likes.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  {{- if not $component.hpa.enabled }}
+  replicas: {{ $component.replicas }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  minReadySeconds: 5
+  progressDeadlineSeconds: 300
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "likes.selectorLabels" (dict "root" $ "name" $name) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "likes.labels" $ | nindent 8 }}
+        app.kubernetes.io/component: {{ $name }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /metrics
+        prometheus.io/port: "9091"
+        {{- if $.Values.mesh.enabled }}
+        sidecar.istio.io/inject: "true"
+        sidecar.istio.io/nativeSidecar: "true"
+        sidecar.istio.io/proxyCPU: {{ $.Values.mesh.proxyCPU | quote }}
+        sidecar.istio.io/proxyMemory: {{ $.Values.mesh.proxyMemory | quote }}
+        sidecar.istio.io/proxyCPULimit: {{ $.Values.mesh.proxyCPULimit | quote }}
+        sidecar.istio.io/proxyMemoryLimit: {{ $.Values.mesh.proxyMemoryLimit | quote }}
+        sidecar.istio.io/rewriteAppHTTPProbers: "true"
+        prometheus.istio.io/merge-metrics: "true"
+        proxy.istio.io/config: {{ dict "holdApplicationUntilProxyStarts" true "terminationDrainDuration" (printf "%ds" (int $.Values.mesh.terminationDrainSeconds)) | toJson | quote }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "likes.name" (dict "root" $ "name" $name) }}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ $.Values.terminationGracePeriodSeconds }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      nodeSelector:
+        {{- toYaml $.Values.scheduling.nodeSelector | nindent 8 }}
+      tolerations:
+        - key: node.kubernetes.io/not-ready
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: {{ $.Values.scheduling.tolerationSeconds }}
+        - key: node.kubernetes.io/unreachable
+          operator: Exists
+          effect: NoExecute
+          tolerationSeconds: {{ $.Values.scheduling.tolerationSeconds }}
+      {{- if $.Values.scheduling.spreadAcrossZones }}
+      topologySpreadConstraints:
+        - maxSkew: {{ $.Values.scheduling.maxSkew }}
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          nodeAffinityPolicy: Honor
+          nodeTaintsPolicy: Honor
+          labelSelector:
+            matchLabels:
+              {{- include "likes.selectorLabels" (dict "root" $ "name" $name) | nindent 14 }}
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "likes.selectorLabels" (dict "root" $ "name" $name) | nindent 14 }}
+      {{- end }}
+      containers:
+        - name: app
+          image: {{ printf "%s:%s" $component.image.repository $component.image.tag | quote }}
+          imagePullPolicy: {{ $component.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            {{- if ne $name "maintenance-worker" }}
+            - name: http
+              containerPort: 8080
+            {{- end }}
+            {{- if eq $name "gateway" }}
+            - name: tls-lifecycle
+              containerPort: 8443
+            {{- end }}
+            - name: admin
+              containerPort: 9091
+          env:
+            - name: SERVER_CONFIG
+              value: /etc/likes/config/config.yaml
+            - name: APP_COMPONENT
+              value: {{ $name | quote }}
+            - name: APP_ENVIRONMENT
+              value: {{ $.Values.environment | quote }}
+            {{- if ne $name "gateway" }}
+            - name: POSTGRES_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ index $.Values.data.postgresSecrets $name }}
+                  key: dsn
+            - name: PGSSLROOTCERT
+              value: /etc/likes/postgres/ca.crt
+            {{- end }}
+            {{- if eq $name "counter-service" }}
+            - name: REDIS_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.data.redisSecretName }}
+                  key: endpoint
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.data.redisSecretName }}
+                  key: password
+            {{- end }}
+          resources:
+            {{- toYaml $component.resources | nindent 12 }}
+          startupProbe:
+            httpGet: {path: /startup, port: admin}
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /ready, port: admin}
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 1
+            successThreshold: 1
+          livenessProbe:
+            httpGet: {path: /live, port: admin}
+            periodSeconds: 10
+            timeoutSeconds: 1
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              httpGet: {path: /drain, port: admin}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/likes/config
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            {{- if ne $name "gateway" }}
+            - name: postgres-ca
+              mountPath: /etc/likes/postgres
+              readOnly: true
+            {{- end }}
+            {{- if ne $name "maintenance-worker" }}
+            - name: jwt
+              mountPath: /etc/likes/jwt
+              readOnly: true
+            {{- end }}
+            {{- if eq $name "counter-service" }}
+            - name: redis-ca
+              mountPath: /etc/likes/redis
+              readOnly: true
+            {{- end }}
+            {{- if eq $name "gateway" }}
+            - name: lifecycle-tls
+              mountPath: /etc/likes/lifecycle-tls
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "likes.name" (dict "root" $ "name" $name) }}
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+        {{- if ne $name "gateway" }}
+        - name: postgres-ca
+          secret:
+            secretName: {{ index $.Values.data.postgresSecrets $name }}
+            items:
+              - {key: ca.crt, path: ca.crt}
+        {{- end }}
+        {{- if ne $name "maintenance-worker" }}
+        - name: jwt
+          secret:
+            secretName: {{ $.Values.auth.jwtSecretName }}
+            items:
+              - {key: jwks.json, path: jwks.json}
+        {{- end }}
+        {{- if eq $name "counter-service" }}
+        - name: redis-ca
+          secret:
+            secretName: {{ $.Values.data.redisSecretName }}
+            items:
+              - {key: ca.crt, path: ca.crt}
+        {{- end }}
+        {{- if eq $name "gateway" }}
+        - name: lifecycle-tls
+          secret:
+            secretName: {{ $.Values.auth.lifecycleTLSSecretName }}
+            items:
+              - {key: tls.crt, path: tls.crt}
+              - {key: tls.key, path: tls.key}
+              - {key: client-ca.crt, path: client-ca.crt}
+        {{- end }}
+{{- end }}

@@ -1,0 +1,76 @@
+{
+  "kubernetes_version": "1.34.0",
+  "releases": {
+    "istio_base": {
+      "name": "istio-base",
+      "repository": "https://blob.istio.io/istio-release/charts",
+      "chart": "base",
+      "version": "1.32.1",
+      "namespace": "istio-system",
+      "values": {
+        "dev": [
+          "istio-base-values.yaml"
+        ],
+        "prod": [
+          "istio-base-values.yaml"
+        ]
+      }
+    },
+    "istiod": {
+      "name": "istiod",
+      "repository": "https://blob.istio.io/istio-release/charts",
+      "chart": "istiod",
+      "version": "1.32.1",
+      "namespace": "istio-system",
+      "values": {
+        "dev": [
+          "istiod-values-dev.yaml"
+        ],
+        "prod": [
+          "istiod-values-prod.yaml"
+        ]
+      }
+    },
+    "gateway": {
+      "name": "istio-ingressgateway",
+      "repository": "https://blob.istio.io/istio-release/charts",
+      "chart": "gateway",
+      "version": "1.32.1",
+      "namespace": "istio-ingress",
+      "values": {
+        "dev": [
+          "gateway-values-dev.yaml"
+        ],
+        "prod": [
+          "gateway-values-prod.yaml"
+        ]
+      }
+    },
+    "monitoring": {
+      "name": "monitoring",
+      "repository": "https://prometheus-community.github.io/helm-charts",
+      "chart": "kube-prometheus-stack",
+      "version": "96.2.1",
+      "namespace": "monitoring",
+      "values": {
+        "dev": [],
+        "prod": []
+      }
+    },
+    "metrics_server": {
+      "name": "metrics-server",
+      "repository": "https://kubernetes-sigs.github.io/metrics-server/",
+      "chart": "metrics-server",
+      "version": "3.13.1",
+      "namespace": "kube-system",
+      "values": {
+        "dev": [
+          "metrics-server-values-dev.yaml"
+        ],
+        "prod": [
+          "metrics-server-values-prod.yaml"
+        ]
+      }
+    }
+  }
+}
