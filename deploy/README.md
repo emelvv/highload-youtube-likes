@@ -4,13 +4,15 @@
 
 Имена и теги `registry.example.com/highload/<сервис>:0.3.0` обозначают предполагаемые образы пока не реализованных приложений, что допускает условие ДЗ3. Перед реальным запуском нужны собранные образы и реальные DNS/issuer/certificates. Конфигурация `config.yaml` задает ожидаемый контракт этих образов; это не объявление, что произвольный готовый Envoy или Go-сервис умеет читать такой файл. Образ gateway предполагает Envoy и обертку управления, которая обеспечивает описанные JWT, readiness и drain endpoints.
 
+В ДЗ4 [Argo CD](argocd/) рендерит этот чарт дважды. Релиз `likes` с `scope=apps` управляет приложениями в `likes`, релиз `likes-edge` с `scope=edge` управляет Gateway и Telemetry в `istio-ingress`. Режим `scope=all` по умолчанию предназначен для локального просмотра обоих наборов. Одновременно с двумя релизами его не устанавливают.
+
 ## Предварительные условия
 
 - Kubernetes 1.34 и Istio 1.28+ с поддержкой native sidecar; Istiod настроен в `infra/platform/`.
 - Namespace `likes` создан платформой с `istio-injection=enabled`. Чарт не создает и не удаляет общий namespace.
 - Istio ingress работает в `istio-ingress`, имеет label `istio=ingressgateway` и ServiceAccount `istio-ingressgateway`. Если платформа выбрала другое имя SA, меняется `mesh.ingressServiceAccount`.
 - Для HPA работает API `metrics.k8s.io` от metrics-server; Prometheus не заменяет этот API.
-- Включены `meshConfig.enablePrometheusMerge=true` и стандартное переписывание HTTP probes. Prometheus опрашивает поды по фактическим `prometheus.io/*` annotations после инъекции; дополнительных ServiceMonitor/PodMonitor в прикладном чарте нет.
+- Включены `meshConfig.enablePrometheusMerge=true` и стандартное переписывание HTTP probes. [PodMonitor](../monitoring/scrape/pods.yaml) проверяет аннотацию порта после инъекции и запрашивает объединённые метрики на 15020. Для входного шлюза используется отдельная цель на 15090.
 - Все external Secrets из таблицы ниже созданы отдельно; их значения не хранятся в Git или Helm values. Подключение к облачным БД идет по private endpoints с TLS и проверкой CA/имени сервера.
 
 ## Secrets
@@ -53,19 +55,4 @@ Worker использует отдельное долгоживущее соед
 
 ## Локальная проверка
 
-Из корня репозитория, после установки Helm и kubeconform:
-
-```bash
-set -o pipefail
-CRDS=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main
-helm lint deploy/likes -f deploy/values-dev.yaml --namespace likes --kube-version 1.34.0
-helm template likes deploy/likes -f deploy/values-dev.yaml --namespace likes --kube-version 1.34.0 |
-  kubeconform -strict -kubernetes-version 1.34.0 -schema-location default \
-  -schema-location "$CRDS/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
-helm lint deploy/likes -f deploy/values-prod.yaml --namespace likes --kube-version 1.34.0
-helm template likes deploy/likes -f deploy/values-prod.yaml --namespace likes --kube-version 1.34.0 |
-  kubeconform -strict -kubernetes-version 1.34.0 -schema-location default \
-  -schema-location "$CRDS/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
-```
-
-Кроме стандартных типов Kubernetes чарт рендерит только Istio CRD: `networking.istio.io/v1` Gateway, VirtualService, DestinationRule; `security.istio.io/v1` PeerAuthentication, AuthorizationPolicy. При недоступности схем допустим отдельный запуск `-ignore-missing-schemas` только с явным перечислением этих пропусков в отчете. Проверка не применяет манифесты и не создает облачных ресурсов. Она не исполняет admission Istio, не проверяет существование Secrets/образов, TLS handshake, HPA metrics API и runtime drain. Эти ограничения сохраняются даже при успешном kubeconform.
+Запустите `python3 scripts/check_operations.py` из корня проекта. [Зависимости и границы проверки](../docs/4-operations.md#локальная-проверка) описаны в отчёте. Скрипт проверяет совокупный рендер и каждую из двух установок по отдельности.

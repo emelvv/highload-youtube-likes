@@ -79,11 +79,11 @@ for environment in ("dev", "prod"):
             assert str(metadata["version"]) == release["version"], (key, metadata)
         files = values_for(key, release, environment)
         selected[key] = read_yaml(files[-1])
-        command = [helm, "template", release["name"], str(chart_file),
-                   "--namespace", release["namespace"], "--kube-version", catalog["kubernetes_version"],
-                   "--include-crds"]
+        flags = ["--namespace", release["namespace"], "--kube-version", catalog["kubernetes_version"]]
         for file in files:
-            command += ["-f", str(file)]
+            flags += ["-f", str(file)]
+        subprocess.run([helm, "lint", str(chart_file), *flags], check=True)
+        command = [helm, "template", release["name"], str(chart_file), "--include-crds", *flags]
         document = subprocess.check_output(command, text=True)
         (env_out / f"{key}.yaml").write_text(document)
         rendered[key] = [item for item in yaml.load_all(document, Loader=KubernetesLoader) if item]
@@ -131,6 +131,7 @@ for environment in ("dev", "prod"):
     metric_deployment = [x for x in rendered["metrics_server"] if x["kind"] == "Deployment"][0]
     assert all("--kubelet-insecure-tls" not in arg for arg in metric_deployment["spec"]["template"]["spec"]["containers"][0]["args"])
 
+    # HW4 also checks the entire unmodified stream in check_operations.py.
     # Validate available built-in schemas. The default kubeconform catalog has no
     # CustomResourceDefinition schema; check CRD definition structure explicitly.
     # Prometheus CRs are checked above, not claimed as full CRD/CEL validation.

@@ -1,0 +1,57 @@
+{{- if and .Values.mesh.enabled .Values.ingress.enabled (ne .Values.scope "apps") }}
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: {{ include "likes.fullname" . }}-edge
+  namespace: {{ .Values.mesh.ingressNamespace }}
+  labels:
+    {{- include "likes.labels" . | nindent 4 }}
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 443
+        name: https-public
+        protocol: HTTPS
+      hosts:
+        - {{ .Values.ingress.publicHost | quote }}
+      tls:
+        mode: SIMPLE
+        credentialName: {{ .Values.ingress.tlsSecretName }}
+        minProtocolVersion: TLSV1_2
+    - port:
+        number: 443
+        name: tls-lifecycle
+        protocol: TLS
+      hosts:
+        - {{ .Values.ingress.lifecycleHost | quote }}
+      tls:
+        mode: PASSTHROUGH
+---
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: {{ include "likes.fullname" . }}-scenario
+  namespace: {{ .Values.mesh.ingressNamespace }}
+  labels:
+    {{- include "likes.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      istio: ingressgateway
+  metrics:
+    - providers:
+        - name: prometheus
+      overrides:
+        {{- range $metric := list "REQUEST_COUNT" "REQUEST_DURATION" }}
+        - match:
+            metric: {{ $metric }}
+          tagOverrides:
+            scenario:
+              operation: UPSERT
+              value: >-
+                request.method == 'PUT' && request.url_path.matches('^/v1/videos/[A-Za-z0-9_-]{11}/like$')
+                ? 'S2' : 'other'
+        {{- end }}
+{{- end }}

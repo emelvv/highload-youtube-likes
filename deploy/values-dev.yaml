@@ -1,4 +1,8 @@
 environment: dev
+counterPool:
+  maxConnections: 64
+  pending: 16
+  maxEjectionPercent: 100
 ingress:
   publicHost: dev.likes.example.invalid
   lifecycleHost: dev.lifecycle.likes.example.invalid

@@ -97,12 +97,13 @@ requests. The application chart supplies probes, shutdown and mesh policies.
   present trusted serving certificates with InternalIP/Hostname SANs. There is
   no `--kubelet-insecure-tls`. Check APIService and kubelet certificate trust before
   enabling HPA; do not install a second Metrics Server add-on alongside this release.
-- Prometheus reads live pod scrape annotations in `likes`. Istio merge rewrites
-  them to port 15020 and `/stats/prometheus`, incorporating app metrics on port
-  9091. The SD relabel picks one declared metrics-container port per pod and then
-  uses the **mutated annotation** for address/path; it does not hardcode a direct
-  plaintext scrape of the mTLS-protected application port. NetworkPolicy in the
-  application chart permits monitoring to the merged endpoint.
+- Prometheus selects PodMonitor and PrometheusRule objects with `release=monitoring`
+  in `monitoring`. The two [PodMonitors](../../monitoring/scrape/pods.yaml) scrape
+  ingress Envoy on 15090 and merged application + sidecar metrics on 15020.
+  There is no parallel annotation job. Both intervals are 15 s. Retention is
+  35 days in prod and 3 days in dev. The existing external Alertmanager is
+  reached via Service `monitoring/alertmanager`, port `web`, API v2.
+  See [HW4](../../docs/4-operations.md) for sizing and strict verification.
 
 Prometheus replicas use different nodes/zones. EBS PVCs are zonal: after a zone
 loss the other replica keeps collecting; automatic cross-zone movement of the

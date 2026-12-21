@@ -1,0 +1,35 @@
+# Feed 15-minute records directly to the month-closing rule. Test time starts
+# at 1970-01-01 UTC. The final interval, ending at 00:00, belongs to yesterday.
+rule_files: [calendar.rules.yaml]
+evaluation_interval: 1d
+tests:
+  - name: January closes after 2976 intervals, February after 2688
+    interval: 15m
+    input_series:
+      - series: 'likes:s2_eligible:increase15m{period="197001"}'
+        values: '_ 100+0x2975'
+      - series: 'likes:s2_good:increase15m{period="197001"}'
+        values: '_ 98+0x2975'
+      - series: 'likes:s2_eligible:increase15m{period="197002"}'
+        values: '_x2977 100+0x2687'
+      - series: 'likes:s2_good:increase15m{period="197002"}'
+        values: '_x2977 99+0x2687'
+    promql_expr_test:
+      - {expr: 'likes:s2_availability:calendar_month', eval_time: 30d, exp_samples: []}
+      - expr: likes:s2_availability:calendar_month
+        eval_time: 31d
+        exp_samples:
+          - {labels: 'likes:s2_availability:calendar_month{period="197001"}', value: 0.98}
+      - expr: likes:s2_availability:calendar_month
+        eval_time: 59d
+        exp_samples:
+          - {labels: 'likes:s2_availability:calendar_month{period="197002"}', value: 0.99}
+  - name: missing first interval blocks final result
+    interval: 15m
+    input_series:
+      - series: 'likes:s2_eligible:increase15m{period="197001"}'
+        values: '_ _ 100+0x2974'
+      - series: 'likes:s2_good:increase15m{period="197001"}'
+        values: '_ _ 99+0x2974'
+    promql_expr_test:
+      - {expr: 'likes:s2_availability:calendar_month', eval_time: 31d, exp_samples: []}

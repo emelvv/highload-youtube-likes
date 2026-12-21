@@ -1,5 +1,11 @@
 fullnameOverride: likes
 environment: dev
+# Render both for local review. Argo CD assigns each part its own namespace.
+scope: all
+counterPool:
+  maxConnections: 64
+  pending: 16
+  maxEjectionPercent: 100
 imagePullSecrets: []
 
 mesh:

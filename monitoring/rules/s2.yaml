@@ -1,0 +1,108 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: likes-s2
+  namespace: monitoring
+  labels: {release: monitoring}
+spec:
+  groups:
+    - name: likes.s2.calendar
+      interval: 15m
+      rules:
+        # The quarter-hour ending at 00:00 belongs to the preceding UTC date.
+        - record: likes:s2:period
+          expr: count_values("period", year(vector(time()-900)) * 100 + month(vector(time()-900)))
+        # A subquery aligns the increments to quarter-hours independently
+        # of the rule group's evaluation phase. Never average success ratios.
+        - record: likes:s2_eligible:increase15m
+          expr: |
+            last_over_time((
+              sum(increase(istio_requests_total{
+                scrape_source="likes-ingress",reporter="source",scenario="S2",
+                response_code!~"400|401|403|404|409|410"
+              }[15m]))
+            )[15m:15m]) * on() group_left(period) likes:s2:period
+        - record: likes:s2_good:increase15m
+          expr: |
+            (last_over_time((
+              sum(increase(istio_request_duration_milliseconds_bucket{
+                scrape_source="likes-ingress",reporter="source",scenario="S2",
+                response_code="200",le=~"1000([.]0)?"
+              }[15m]))
+            )[15m:15m]) * on() group_left(period) likes:s2:period)
+            or (0 * likes:s2_eligible:increase15m)
+        - record: likes:s2_availability:month_to_date
+          expr: |
+            (sum_over_time(likes:s2_good:increase15m[31d])
+              / (sum_over_time(likes:s2_eligible:increase15m[31d]) > 0))
+            and on(period) likes:s2:period
+        # One final point per closed month. Do not certify partial histories.
+        - record: likes:s2_availability:calendar_month
+          expr: |
+            likes:s2_availability:month_to_date
+            and on(period) (count_over_time(likes:s2_eligible:increase15m[31d])
+              == scalar(days_in_month(vector(time()-900))) * 96)
+            and on() (day_of_month() == 1 and hour() == 0 and minute() < 15)
+    - name: likes.s2.burn
+      interval: 15s
+      rules:
+        - record: likes:s2_availability:bad_ratio1h
+          expr: |
+            1 - (
+              (sum(rate(istio_request_duration_milliseconds_bucket{
+                scrape_source="likes-ingress",reporter="source",scenario="S2",
+                response_code="200",le=~"1000([.]0)?"
+              }[1h])) or vector(0))
+              / (sum(rate(istio_requests_total{
+                scrape_source="likes-ingress",reporter="source",scenario="S2",
+                response_code!~"400|401|403|404|409|410"
+              }[1h])) > 0)
+            )
+        - record: likes:s2_availability:bad_ratio5m
+          expr: |
+            1 - (
+              (sum(rate(istio_request_duration_milliseconds_bucket{
+                scrape_source="likes-ingress",reporter="source",scenario="S2",
+                response_code="200",le=~"1000([.]0)?"
+              }[5m])) or vector(0))
+              / (sum(rate(istio_requests_total{
+                scrape_source="likes-ingress",reporter="source",scenario="S2",
+                response_code!~"400|401|403|404|409|410"
+              }[5m])) > 0)
+            )
+        - record: likes:s2_latency:good_ratio5m
+          expr: |
+            (sum(rate(istio_request_duration_milliseconds_bucket{
+              scrape_source="likes-ingress",reporter="source",scenario="S2",
+              response_code="200",le=~"500([.]0)?"
+            }[5m])) or vector(0))
+            / (sum(rate(istio_request_duration_milliseconds_bucket{
+              scrape_source="likes-ingress",reporter="source",scenario="S2",
+              response_code="200",le="+Inf"
+            }[5m])) > 0)
+        - record: likes:s2_latency:good_ratio1m
+          expr: |
+            (sum(rate(istio_request_duration_milliseconds_bucket{
+              scrape_source="likes-ingress",reporter="source",scenario="S2",
+              response_code="200",le=~"500([.]0)?"
+            }[1m])) or vector(0))
+            / (sum(rate(istio_request_duration_milliseconds_bucket{
+              scrape_source="likes-ingress",reporter="source",scenario="S2",
+              response_code="200",le="+Inf"
+            }[1m])) > 0)
+        - alert: LikesS2AvailabilityFastBurn
+          expr: |
+            (likes:s2_availability:bad_ratio1h > 14.4 * 0.001)
+            and (likes:s2_availability:bad_ratio5m > 14.4 * 0.001)
+          labels: {severity: page, scenario: S2}
+          annotations:
+            summary: "S2 — падает доступность постановки лайка"
+            description: "Доля плохих запросов выше 1,44% за час и за 5 минут. Проверьте 429, 5xx и таймауты записи."
+        - alert: LikesS2LatencyFastBurn
+          expr: |
+            (likes:s2_latency:good_ratio5m < 1 - 2 * 0.01)
+            and (likes:s2_latency:good_ratio1m < 1 - 2 * 0.01)
+          labels: {severity: page, scenario: S2}
+          annotations:
+            summary: "S2 — растёт задержка постановки лайка"
+            description: "Дольше 500 мс идут более 2% успешных ответов за 5 минут и за минуту. Проверьте блокировки Q3 и подтверждение WAL."

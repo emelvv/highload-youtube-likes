@@ -1,0 +1,57 @@
+{{- if and .Values.mesh.enabled (ne .Values.scope "edge") }}
+{{- range $service := list "counter-service" "reaction-service" }}
+{{- $name := include "likes.name" (dict "root" $ "name" $service) }}
+{{- $host := printf "%s.%s.svc.cluster.local" $name $.Release.Namespace }}
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "likes.labels" $ | nindent 4 }}
+spec:
+  hosts: [{{ $host }}]
+  gateways: [mesh]
+  exportTo: ["."]
+  http:
+    {{- if eq $service "counter-service" }}
+    {{- include "likes.httpRoute" (list "get-count" "GET" "likes" "220ms" $host) | nindent 4 }}
+    {{- else }}
+    {{- include "likes.httpRoute" (list "set-like" "PUT" "like" "440ms" $host) | nindent 4 }}
+    {{- include "likes.httpRoute" (list "remove-like" "DELETE" "like" "440ms" $host) | nindent 4 }}
+    {{- include "likes.httpRoute" (list "get-reaction" "GET" "reaction" "260ms" $host) | nindent 4 }}
+    {{- include "likes.httpRoute" (list "apply-lifecycle" "POST" "/internal/v1/lifecycle" "900ms" $host) | nindent 4 }}
+    {{- end }}
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "likes.labels" $ | nindent 4 }}
+spec:
+  host: {{ $host }}
+  exportTo: ["."]
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+    {{- if eq $service "counter-service" }}
+    loadBalancer:
+      simple: LEAST_REQUEST
+    connectionPool:
+      tcp:
+        maxConnections: {{ $.Values.counterPool.maxConnections }}
+      http:
+        http1MaxPendingRequests: {{ $.Values.counterPool.pending }}
+        http2MaxRequests: {{ $.Values.counterPool.maxConnections }}
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 5s
+      baseEjectionTime: 30s
+      maxEjectionPercent: {{ $.Values.counterPool.maxEjectionPercent }}
+      minHealthPercent: 0
+    {{- end }}
+{{- end }}
+{{- end }}

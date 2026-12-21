@@ -1,0 +1,55 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: likes
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/emelvv/highload-youtube-likes.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: likes
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - {group: "", kind: ServiceAccount}
+    - {group: "", kind: Service}
+    - {group: "", kind: ConfigMap}
+    - {group: "apps", kind: Deployment}
+    - {group: "security.istio.io", kind: PeerAuthentication}
+    - {group: "security.istio.io", kind: AuthorizationPolicy}
+    - {group: "networking.istio.io", kind: VirtualService}
+    - {group: "networking.istio.io", kind: DestinationRule}
+    - {group: "autoscaling", kind: HorizontalPodAutoscaler}
+    - {group: "policy", kind: PodDisruptionBudget}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: likes-edge
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/emelvv/highload-youtube-likes.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: istio-ingress
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - {group: "networking.istio.io", kind: Gateway}
+    - {group: "telemetry.istio.io", kind: Telemetry}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: likes-monitoring
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/emelvv/highload-youtube-likes.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - {group: "monitoring.coreos.com", kind: PodMonitor}
+    - {group: "monitoring.coreos.com", kind: PrometheusRule}

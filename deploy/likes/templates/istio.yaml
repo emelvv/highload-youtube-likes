@@ -1,3 +1,4 @@
+{{- if ne .Values.scope "edge" }}
 {{- if .Values.mesh.enabled }}
 apiVersion: security.istio.io/v1
 kind: PeerAuthentication
@@ -56,36 +57,6 @@ spec:
 {{- if and .Values.mesh.enabled .Values.ingress.enabled }}
 ---
 apiVersion: networking.istio.io/v1
-kind: Gateway
-metadata:
-  name: {{ include "likes.fullname" . }}-edge
-  namespace: {{ .Values.mesh.ingressNamespace }}
-  labels:
-    {{- include "likes.labels" . | nindent 4 }}
-spec:
-  selector:
-    istio: ingressgateway
-  servers:
-    - port:
-        number: 443
-        name: https-public
-        protocol: HTTPS
-      hosts:
-        - {{ .Values.ingress.publicHost | quote }}
-      tls:
-        mode: SIMPLE
-        credentialName: {{ .Values.ingress.tlsSecretName }}
-        minProtocolVersion: TLSV1_2
-    - port:
-        number: 443
-        name: tls-lifecycle
-        protocol: TLS
-      hosts:
-        - {{ .Values.ingress.lifecycleHost | quote }}
-      tls:
-        mode: PASSTHROUGH
----
-apiVersion: networking.istio.io/v1
 kind: VirtualService
 metadata:
   name: {{ include "likes.fullname" . }}-public
@@ -98,17 +69,11 @@ spec:
   gateways:
     - {{ printf "%s/%s-edge" .Values.mesh.ingressNamespace (include "likes.fullname" .) | quote }}
   http:
-    - match:
-        - uri:
-            prefix: /v1/videos/
-      timeout: 1s
-      retries:
-        attempts: 0
-      route:
-        - destination:
-            host: {{ include "likes.fullname" . }}-gateway.{{ .Release.Namespace }}.svc.cluster.local
-            port:
-              number: 8080
+    {{- $target := printf "%s-gateway.%s.svc.cluster.local" (include "likes.fullname" .) .Release.Namespace }}
+    {{- include "likes.httpRoute" (list "get-count" "GET" "likes" "250ms" $target) | nindent 4 }}
+    {{- include "likes.httpRoute" (list "set-like" "PUT" "like" "500ms" $target) | nindent 4 }}
+    {{- include "likes.httpRoute" (list "remove-like" "DELETE" "like" "500ms" $target) | nindent 4 }}
+    {{- include "likes.httpRoute" (list "get-reaction" "GET" "reaction" "300ms" $target) | nindent 4 }}
 ---
 apiVersion: networking.istio.io/v1
 kind: VirtualService
@@ -145,4 +110,5 @@ spec:
   trafficPolicy:
     tls:
       mode: ISTIO_MUTUAL
+{{- end }}
 {{- end }}

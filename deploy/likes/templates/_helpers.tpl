@@ -18,3 +18,25 @@ app.kubernetes.io/component: {{ .name }}
 {{- define "likes.name" -}}
 {{ include "likes.fullname" .root }}-{{ .name }}
 {{- end -}}
+
+{{/* Arguments: route name, method, video suffix or literal path, deadline, FQDN. */}}
+{{- define "likes.httpRoute" -}}
+{{- $path := index . 2 -}}
+- name: {{ index . 0 }}
+  match:
+    - method:
+        exact: {{ index . 1 }}
+      uri:
+        {{- if hasPrefix "/" $path }}
+        exact: {{ $path | quote }}
+        {{- else }}
+        regex: '^/v1/videos/[A-Za-z0-9_-]{11}/{{ $path }}$'
+        {{- end }}
+  timeout: {{ index . 3 }}
+  retries:
+    attempts: 0
+  route:
+    - destination:
+        host: {{ index . 4 }}
+        port: {number: 8080}
+{{- end -}}

@@ -1,0 +1,56 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  namespace: monitoring
+  name: likes-ingress
+  labels: {release: monitoring}
+spec:
+  namespaceSelector:
+    matchNames: [istio-ingress]
+  selector:
+    matchLabels: {istio: ingressgateway}
+  podMetricsEndpoints:
+    - port: http-envoy-prom
+      path: /stats/prometheus
+      interval: 15s
+      scrapeTimeout: 5s
+      relabelings:
+        - action: replace
+          targetLabel: scrape_source
+          replacement: likes-ingress
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  namespace: monitoring
+  name: likes-merged
+  labels: {release: monitoring}
+spec:
+  namespaceSelector:
+    matchNames: [likes]
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: likes
+      app.kubernetes.io/instance: likes
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: [gateway, counter-service, reaction-service, maintenance-worker]
+  podMetricsEndpoints:
+    # Select one SD target per pod. Only contact the injected agent, never 9091.
+    - port: admin
+      path: /stats/prometheus
+      interval: 15s
+      scrapeTimeout: 5s
+      relabelings:
+        - action: keep
+          sourceLabels: [__meta_kubernetes_pod_annotation_prometheus_io_port]
+          regex: '15020'
+        - action: replace
+          sourceLabels: [__address__]
+          regex: '(.+):9091'
+          replacement: '${1}:15020'
+          targetLabel: __address__
+        - action: replace
+          targetLabel: scrape_source
+          replacement: likes-merged
