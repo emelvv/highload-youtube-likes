@@ -1,3 +1,4 @@
+{{- if ne .Values.scope "edge" }}
 {{- range $name, $component := .Values.components }}
 {{- if $component.hpa.enabled }}
 ---
@@ -39,5 +40,6 @@ spec:
         - type: Pods
           value: 3
           periodSeconds: 60
+{{- end }}
 {{- end }}
 {{- end }}

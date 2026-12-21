@@ -1,0 +1,78 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: likes
+  namespace: argocd
+spec:
+  project: likes
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: likes
+  source:
+    repoURL: https://github.com/emelvv/highload-youtube-likes.git
+    targetRevision: hw4-operations
+    path: deploy/likes
+    helm:
+      releaseName: likes
+      valueFiles: [../values-prod.yaml]
+      parameters:
+        - name: scope
+          value: apps
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      namespace: likes
+      name: likes-counter-service
+      jsonPointers: [/spec/replicas]
+  syncPolicy:
+    syncOptions:
+      - FailOnSharedResource=true
+      - PruneLast=true
+      - RespectIgnoreDifferences=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: likes-edge
+  namespace: argocd
+spec:
+  project: likes-edge
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: istio-ingress
+  source:
+    repoURL: https://github.com/emelvv/highload-youtube-likes.git
+    targetRevision: hw4-operations
+    path: deploy/likes
+    helm:
+      releaseName: likes-edge
+      valueFiles: [../values-prod.yaml]
+      parameters:
+        - name: scope
+          value: edge
+  syncPolicy:
+    syncOptions:
+      - FailOnSharedResource=true
+      - PruneLast=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: likes-monitoring
+  namespace: argocd
+spec:
+  project: likes-monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  source:
+    repoURL: https://github.com/emelvv/highload-youtube-likes.git
+    targetRevision: hw4-operations
+    path: monitoring
+    directory:
+      recurse: true
+      include: '{scrape/*.yaml,rules/*.yaml}'
+  syncPolicy:
+    syncOptions:
+      - FailOnSharedResource=true
+      - PruneLast=true

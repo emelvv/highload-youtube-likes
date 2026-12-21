@@ -1,3 +1,4 @@
+{{- if ne .Values.scope "edge" }}
 {{- range $name, $component := .Values.components }}
 {{- if $component.pdb.enabled }}
 ---
@@ -15,5 +16,6 @@ spec:
   selector:
     matchLabels:
       {{- include "likes.selectorLabels" (dict "root" $ "name" $name) | nindent 6 }}
+{{- end }}
 {{- end }}
 {{- end }}

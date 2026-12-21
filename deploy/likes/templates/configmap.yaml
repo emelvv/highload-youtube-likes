@@ -1,3 +1,4 @@
+{{- if ne .Values.scope "edge" }}
 {{- range $name, $component := .Values.components }}
 ---
 apiVersion: v1
@@ -41,8 +42,11 @@ data:
       publicAPIPrefix: /v1/videos/
       allowAnonymousOnly: getCount
       inlineRetryAttempts: 1
+      # One initial call, including connect/queue time. Never retry internally.
+      timeoutMs: {getCount: 220, setLike: 440, removeLike: 440, getReaction: 260, applyLifecycle: 900}
     lifecycle:
       address: 0.0.0.0:8443
+      requestTimeoutMs: 1000
       path: /internal/v1/lifecycle
       requireClientCertificate: true
       requiredJWTScope: lifecycle
@@ -55,8 +59,12 @@ data:
       dsnEnvironment: POSTGRES_DSN
       rootCAFile: /etc/likes/postgres/ca.crt
       maxConnections: 16
+      inlineRetryAttempts: 1
+      timeoutMs: {Q1: 60, Q2: 100}
     redis:
       mode: managed-primary
+      inlineRetryAttempts: 1
+      timeoutMs: {CacheGet: 10, CachePut: 50}
       endpointEnvironment: REDIS_ENDPOINT
       passwordEnvironment: REDIS_PASSWORD
       rootCAFile: /etc/likes/redis/ca.crt
@@ -68,12 +76,18 @@ data:
     postgres:
       dsnEnvironment: POSTGRES_DSN
       rootCAFile: /etc/likes/postgres/ca.crt
+      q3LockTimeoutMs: 50
+      q3StatementTimeoutMs: 300
       maxConnections: 32
+      inlineRetryAttempts: 1
+      timeoutMs: {Q3: 350, Q4: 200, Q5: 800}
     {{- else if eq $name "maintenance-worker" }}
     postgres:
       dsnEnvironment: POSTGRES_DSN
       rootCAFile: /etc/likes/postgres/ca.crt
       maxConnections: 28
+      inlineRetryAttempts: 1
+      timeoutMs: {Q6: 1000, Q7: 1000}
       minIdleConnections: 0
     leaderElection:
       mode: postgres-session-advisory-lock
@@ -87,4 +101,5 @@ data:
       maxCleanupRowsPerRequest: 1000
       leaderOnly: true
     {{- end }}
+{{- end }}
 {{- end }}

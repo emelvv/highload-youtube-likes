@@ -1,0 +1,93 @@
+rule_files: [s2.rules.yaml]
+evaluation_interval: 15s
+fuzzy_compare: true
+tests:
+  - name: sustained failures, overload and slow successes
+    interval: 15s
+    input_series:
+      - series: 'istio_requests_total{scrape_source="likes-ingress",reporter="source",scenario="S2",response_code="200"}'
+        values: '0+90x240'
+      - series: 'istio_requests_total{scrape_source="likes-ingress",reporter="source",scenario="S2",response_code="429"}'
+        values: '0+10x240'
+      - series: 'istio_requests_total{scrape_source="likes-ingress",reporter="source",scenario="S2",response_code="401"}'
+        values: '0+500x240'
+      - series: 'istio_requests_total{scrape_source="likes-merged",reporter="source",scenario="S2",response_code="503"}'
+        values: '0+500x240'
+      - series: 'istio_requests_total{scrape_source="likes-ingress",reporter="source",scenario="other",response_code="500"}'
+        values: '0+500x240'
+      - series: 'istio_request_duration_milliseconds_bucket{scrape_source="likes-ingress",reporter="source",scenario="S2",response_code="200",le="500.0"}'
+        values: '0+81x240'
+      - series: 'istio_request_duration_milliseconds_bucket{scrape_source="likes-ingress",reporter="source",scenario="S2",response_code="200",le="1000.0"}'
+        values: '0+90x240'
+      - series: 'istio_request_duration_milliseconds_bucket{scrape_source="likes-ingress",reporter="source",scenario="S2",response_code="200",le="+Inf"}'
+        values: '0+90x240'
+    promql_expr_test:
+      - expr: likes:s2_availability:month_to_date
+        eval_time: 1h
+        exp_samples:
+          - {labels: 'likes:s2_availability:month_to_date{period="197001"}', value: 0.9}
+      - expr: likes:s2_availability:calendar_month
+        eval_time: 1h
+        exp_samples: []
+      - expr: likes:s2_latency:good_ratio5m
+        eval_time: 1h
+        exp_samples:
+          - {labels: 'likes:s2_latency:good_ratio5m{}', value: 0.9}
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: LikesS2AvailabilityFastBurn
+        exp_alerts:
+          - exp_labels: {severity: page, scenario: S2}
+            exp_annotations:
+              summary: "S2 — падает доступность постановки лайка"
+              description: "Доля плохих запросов выше 1,44% за час и за 5 минут. Проверьте 429, 5xx и таймауты записи."
+      - eval_time: 1h
+        alertname: LikesS2LatencyFastBurn
+        exp_alerts:
+          - exp_labels: {severity: page, scenario: S2}
+            exp_annotations:
+              summary: "S2 — растёт задержка постановки лайка"
+              description: "Дольше 500 мс идут более 2% успешных ответов за 5 минут и за минуту. Проверьте блокировки Q3 и подтверждение WAL."
+  - name: isolated short spikes are not sustained
+    interval: 15s
+    input_series:
+      - series: 'istio_requests_total{scrape_source="likes-ingress",reporter="source",scenario="S2",response_code="200"}'
+        values: '0+100x240'
+      - series: 'istio_requests_total{scrape_source="likes-ingress",reporter="source",scenario="S2",response_code="503"}'
+        values: '0+0x220 5+5x19'
+      - series: 'istio_request_duration_milliseconds_bucket{scrape_source="likes-ingress",reporter="source",scenario="S2",response_code="200",le="1000"}'
+        values: '0+100x240'
+      - series: 'istio_request_duration_milliseconds_bucket{scrape_source="likes-ingress",reporter="source",scenario="S2",response_code="200",le="+Inf"}'
+        values: '0+100x240'
+      - series: 'istio_request_duration_milliseconds_bucket{scrape_source="likes-ingress",reporter="source",scenario="S2",response_code="200",le="500"}'
+        values: '0+100x236 23695+95x3'
+    promql_expr_test:
+      - expr: (likes:s2_availability:bad_ratio5m > bool 0.0144) + (likes:s2_latency:good_ratio1m < bool 0.98)
+        eval_time: 1h
+        exp_samples: [{labels: '{}', value: 2}]
+    alert_rule_test:
+      - {eval_time: 1h, alertname: LikesS2AvailabilityFastBurn, exp_alerts: []}
+      - {eval_time: 1h, alertname: LikesS2LatencyFastBurn, exp_alerts: []}
+  - name: traffic without any successes has no latency denominator
+    interval: 15s
+    input_series:
+      - series: 'istio_requests_total{scrape_source="likes-ingress",reporter="source",scenario="S2",response_code="503"}'
+        values: '0+100x20'
+    promql_expr_test:
+      - expr: likes:s2_availability:bad_ratio5m
+        eval_time: 5m
+        exp_samples: [{labels: 'likes:s2_availability:bad_ratio5m{}', value: 1}]
+      - {expr: 'likes:s2_latency:good_ratio5m', eval_time: 5m, exp_samples: []}
+    alert_rule_test:
+      - {eval_time: 5m, alertname: LikesS2LatencyFastBurn, exp_alerts: []}
+  - name: no traffic
+    interval: 15s
+    input_series:
+      - series: 'istio_requests_total{scrape_source="likes-ingress",reporter="source",scenario="S2",response_code="200"}'
+        values: '12+0x20'
+    promql_expr_test:
+      - {expr: 'likes:s2_availability:bad_ratio5m', eval_time: 5m, exp_samples: []}
+      - {expr: 'likes:s2_availability:month_to_date', eval_time: 5m, exp_samples: []}
+    alert_rule_test:
+      - {eval_time: 5m, alertname: LikesS2AvailabilityFastBurn, exp_alerts: []}
+      - {eval_time: 5m, alertname: LikesS2LatencyFastBurn, exp_alerts: []}

@@ -1,3 +1,4 @@
+{{- if ne .Values.scope "edge" }}
 {{- range $name, $component := .Values.components }}
 ---
 apiVersion: v1
@@ -29,4 +30,5 @@ spec:
       port: 9091
       targetPort: admin
       appProtocol: http
+{{- end }}
 {{- end }}

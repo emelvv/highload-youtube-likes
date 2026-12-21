@@ -1,4 +1,8 @@
 environment: prod
+counterPool:
+  maxConnections: 768
+  pending: 64
+  maxEjectionPercent: 25
 ingress:
   publicHost: likes.example.invalid
   lifecycleHost: lifecycle.likes.example.invalid

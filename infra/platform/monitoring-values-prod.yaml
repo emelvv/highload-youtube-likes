@@ -31,7 +31,7 @@ prometheus:
   prometheusSpec:
     replicas: 2
     shards: 1
-    retention: 30d
+    retention: 35d
     retentionSize: 85GB
     scrapeInterval: 30s
     evaluationInterval: 30s
@@ -56,41 +56,22 @@ prometheus:
           accessModes: [ReadWriteOnce]
           resources:
             requests: {storage: 100Gi}
-    serviceMonitorSelectorNilUsesHelmValues: false
-    podMonitorSelectorNilUsesHelmValues: false
-    serviceMonitorNamespaceSelector: {}
-    podMonitorNamespaceSelector: {}
-    additionalScrapeConfigs:
-      - job_name: likes-apps-merged
-        scrape_interval: 30s
-        kubernetes_sd_configs:
-          - role: pod
-            namespaces: {names: [likes]}
-        relabel_configs:
-          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
-            action: keep
-            regex: "true"
-          # Select one SD target per pod from the application's named metrics port.
-          # Istio mutates the annotations to 15020 + /stats/prometheus; use those
-          # live values rather than assuming the pre-injection endpoint 9091.
-          - source_labels: [__meta_kubernetes_pod_container_port_number]
-            action: keep
-            regex: "9091"
-          - source_labels: [__meta_kubernetes_pod_phase]
-            action: keep
-            regex: Running
-          - source_labels: [__meta_kubernetes_pod_ip, __meta_kubernetes_pod_annotation_prometheus_io_port]
-            action: replace
-            regex: "(.+);(.+)"
-            replacement: "$1:$2"
-            target_label: __address__
-          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
-            action: replace
-            regex: "(.+)"
-            target_label: __metrics_path__
-          - source_labels: [__meta_kubernetes_namespace]
-            target_label: namespace
-          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
-            target_label: app
-          - source_labels: [__meta_kubernetes_pod_name]
-            target_label: pod
+    # These selectors apply to the objects, not to the pods they discover.
+    serviceMonitorSelector:
+      matchLabels: {release: monitoring}
+    serviceMonitorNamespaceSelector:
+      matchLabels: {kubernetes.io/metadata.name: monitoring}
+    podMonitorSelector:
+      matchLabels: {release: monitoring}
+    podMonitorNamespaceSelector:
+      matchLabels: {kubernetes.io/metadata.name: monitoring}
+    ruleSelector:
+      matchLabels: {release: monitoring}
+    ruleNamespaceSelector:
+      matchLabels: {kubernetes.io/metadata.name: monitoring}
+    # Existing platform service, not a second Alertmanager release.
+    alertingEndpoints:
+      - namespace: monitoring
+        name: alertmanager
+        port: web
+        apiVersion: v2
